@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class AppTheme {
-  // Couleurs médiévales-fantastiques
+  // Couleurs médiévales-fantastiques (encre sépia, parchemin, or)
   static const Color medievalGold = Color(0xFFD4AF37);
   static const Color medievalBronze = Color(0xFFCD7F32);
   static const Color medievalBrown = Color(0xFF8B4513);
@@ -10,6 +11,37 @@ class AppTheme {
   static const Color medievalDark = Color(0xFF1A1A1A);
   static const Color medievalCream = Color(0xFFF5E6D3);
   static const Color medievalRed = Color(0xFF8B0000);
+  /// Fond sépia pour champs (manuscrit)
+  static const Color manuscriptFieldBg = Color(0xFFEDE4D4);
+
+  /// Titre de section style manuscrit (Cinzel)
+  static TextStyle manuscriptSectionTitle(BuildContext context, {Color? color}) {
+    return GoogleFonts.cinzel(
+      fontSize: 16,
+      fontWeight: FontWeight.bold,
+      color: color ?? medievalDarkBrown,
+      letterSpacing: 1.5,
+    );
+  }
+
+  /// Titre principal style manuscrit
+  static TextStyle manuscriptTitle(BuildContext context, {Color? color, double? fontSize}) {
+    return GoogleFonts.cinzel(
+      fontSize: fontSize ?? 22,
+      fontWeight: FontWeight.bold,
+      color: color ?? medievalDarkBrown,
+      letterSpacing: 1.2,
+    );
+  }
+
+  /// Corps de texte style livre ancien (Cormorant Garamond)
+  static TextStyle manuscriptBody(BuildContext context, {Color? color, double? fontSize}) {
+    return GoogleFonts.cormorantGaramond(
+      fontSize: fontSize ?? 16,
+      color: color ?? medievalDarkBrown,
+      fontWeight: FontWeight.w500,
+    );
+  }
 
   static ThemeData get lightTheme {
     return ThemeData(
@@ -27,7 +59,7 @@ class AppTheme {
         foregroundColor: medievalGold,
         elevation: 0,
         centerTitle: true,
-        titleTextStyle: const TextStyle(
+        titleTextStyle: GoogleFonts.cinzel(
           fontSize: 22,
           fontWeight: FontWeight.bold,
           color: medievalGold,
@@ -62,7 +94,7 @@ class AppTheme {
           borderSide: const BorderSide(color: medievalGold, width: 2),
         ),
         filled: true,
-        fillColor: Colors.white,
+        fillColor: manuscriptFieldBg,
         labelStyle: const TextStyle(color: medievalDarkBrown),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -99,27 +131,38 @@ class AppTheme {
           side: const BorderSide(color: medievalBronze, width: 1.5),
         ),
       ),
-      textTheme: const TextTheme(
-        headlineLarge: TextStyle(
+      scrollbarTheme: ScrollbarThemeData(
+        thumbVisibility: WidgetStateProperty.all(true),
+        trackVisibility: WidgetStateProperty.all(true),
+        thickness: WidgetStateProperty.all(12),
+        radius: const Radius.circular(6),
+        minThumbLength: 48,
+        thumbColor: WidgetStateProperty.all(medievalBronze.withValues(alpha: 0.7)),
+        trackColor: WidgetStateProperty.all(medievalBronze.withValues(alpha: 0.15)),
+        trackBorderColor: WidgetStateProperty.all(medievalBronze.withValues(alpha: 0.25)),
+      ),
+      textTheme: TextTheme(
+        headlineLarge: GoogleFonts.cinzel(
           fontSize: 28,
           fontWeight: FontWeight.bold,
           color: medievalDarkBrown,
           letterSpacing: 1.5,
         ),
-        headlineMedium: TextStyle(
+        headlineMedium: GoogleFonts.cinzel(
           fontSize: 22,
           fontWeight: FontWeight.bold,
           color: medievalDarkBrown,
           letterSpacing: 1.2,
         ),
-        titleLarge: TextStyle(
+        titleLarge: GoogleFonts.cinzel(
           fontSize: 18,
           fontWeight: FontWeight.bold,
           color: medievalDarkBrown,
         ),
-        bodyLarge: TextStyle(
+        bodyLarge: GoogleFonts.cormorantGaramond(
           fontSize: 16,
           color: medievalDarkBrown,
+          fontWeight: FontWeight.w500,
         ),
       ),
     );
@@ -209,27 +252,38 @@ class AppTheme {
           side: const BorderSide(color: medievalBronze, width: 1.5),
         ),
       ),
-      textTheme: const TextTheme(
-        headlineLarge: TextStyle(
+      scrollbarTheme: ScrollbarThemeData(
+        thumbVisibility: WidgetStateProperty.all(true),
+        trackVisibility: WidgetStateProperty.all(true),
+        thickness: WidgetStateProperty.all(12),
+        radius: const Radius.circular(6),
+        minThumbLength: 48,
+        thumbColor: WidgetStateProperty.all(medievalGold.withValues(alpha: 0.6)),
+        trackColor: WidgetStateProperty.all(medievalGold.withValues(alpha: 0.12)),
+        trackBorderColor: WidgetStateProperty.all(medievalGold.withValues(alpha: 0.2)),
+      ),
+      textTheme: TextTheme(
+        headlineLarge: GoogleFonts.cinzel(
           fontSize: 28,
           fontWeight: FontWeight.bold,
           color: medievalGold,
           letterSpacing: 1.5,
         ),
-        headlineMedium: TextStyle(
+        headlineMedium: GoogleFonts.cinzel(
           fontSize: 22,
           fontWeight: FontWeight.bold,
           color: medievalGold,
           letterSpacing: 1.2,
         ),
-        titleLarge: TextStyle(
+        titleLarge: GoogleFonts.cinzel(
           fontSize: 18,
           fontWeight: FontWeight.bold,
           color: medievalGold,
         ),
-        bodyLarge: TextStyle(
+        bodyLarge: GoogleFonts.cormorantGaramond(
           fontSize: 16,
           color: medievalCream,
+          fontWeight: FontWeight.w500,
         ),
       ),
     );

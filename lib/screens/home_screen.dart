@@ -14,8 +14,21 @@ import '../theme/app_theme.dart';
 import '../utils/stat_descriptions.dart';
 import '../widgets/language_selector.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -82,7 +95,7 @@ class HomeScreen extends StatelessWidget {
             return Column(
               children: [
                 _buildGameSelector(context, gameProvider),
-                Expanded(child: _buildContent(context, gameProvider)),
+                Expanded(child: _buildContent(context, gameProvider, _scrollController)),
               ],
             );
           },
@@ -224,7 +237,7 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildContent(BuildContext context, GameProvider provider) {
+  Widget _buildContent(BuildContext context, GameProvider provider, ScrollController scrollController) {
     if (provider.currentGame == null) {
       return Center(
         child: Column(
@@ -243,15 +256,20 @@ class HomeScreen extends StatelessWidget {
       );
     }
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
+    return Scrollbar(
+      controller: scrollController,
+      thumbVisibility: true,
+      child: ListView(
+        controller: scrollController,
+        padding: const EdgeInsets.all(16),
+        children: [
         _buildEditionSelector(context, provider),
         const SizedBox(height: 16),
         _buildInfoCard(context, provider),
         const SizedBox(height: 16),
         _buildSavedCharactersList(context),
       ],
+    ),
     );
   }
 

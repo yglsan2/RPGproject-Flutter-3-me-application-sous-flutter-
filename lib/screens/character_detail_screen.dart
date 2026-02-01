@@ -7,6 +7,7 @@ import '../providers/game_provider.dart';
 import '../models/character.dart' show Character, Power;
 import '../widgets/stat_card.dart';
 import '../widgets/parchment_widget.dart';
+import '../widgets/manuscript_section_header.dart';
 import '../widgets/dice_roller.dart';
 import '../theme/app_theme.dart';
 import '../services/storage_service.dart';
@@ -25,6 +26,7 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
   final TextEditingController _motivationController = TextEditingController();
   final TextEditingController _fatigueController = TextEditingController();
   final TextEditingController _powerPointsController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
   String? _lastCharacterId;
 
   @override
@@ -54,6 +56,7 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
     _motivationController.dispose();
     _fatigueController.dispose();
     _powerPointsController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -191,9 +194,13 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
                 ],
               ),
             ),
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
+            child: Scrollbar(
+              controller: _scrollController,
+              thumbVisibility: true,
+              child: ListView(
+                controller: _scrollController,
+                padding: const EdgeInsets.all(16),
+                children: [
                 _buildHeaderCard(character, characterProvider),
                 const SizedBox(height: 16),
                 _buildBasicInfoCard(character, characterProvider),
@@ -211,6 +218,7 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
                 _buildDiceRollerCard(),
                 const SizedBox(height: 16),
               ],
+            ),
             ),
           ),
         );
@@ -237,11 +245,7 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
           const SizedBox(height: 16),
           TextField(
             controller: _nameController,
-            style: const TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              color: AppTheme.medievalDarkBrown,
-            ),
+            style: AppTheme.manuscriptTitle(context, fontSize: 24),
             textAlign: TextAlign.center,
             decoration: InputDecoration(
               hintText: AppLocalizations.trSafe(context, 'name_hint'),
@@ -292,50 +296,30 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
   }
 
   Widget _buildBasicInfoCard(Character character, CharacterProvider characterProvider) {
-    return Card(
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              AppTheme.medievalCream,
-              AppTheme.medievalCream.withValues(alpha: 0.7),
-            ],
+    return ParchmentWidget(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ManuscriptSectionHeader(
+            title: AppLocalizations.trSafe(context,'informations'),
+            showDivider: true,
           ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+          const SizedBox(height: 16),
               Row(
                 children: [
-                  Icon(Icons.info, color: AppTheme.medievalGold, size: 24),
-                  const SizedBox(width: 8),
-                  Text(
-                    AppLocalizations.trSafe(context,'informations'),
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.medievalDarkBrown,
-                        ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(child: Text(AppLocalizations.trSafe(context, 'fatigue_points'), style: TextStyle(fontWeight: FontWeight.w500, color: AppTheme.medievalDarkBrown))),
+                  Expanded(child: Text(AppLocalizations.trSafe(context, 'fatigue_points'), style: AppTheme.manuscriptBody(context, fontSize: 16))),
                   SizedBox(
                     width: 80,
                     child: TextField(
                       controller: _fatigueController,
                       keyboardType: TextInputType.number,
                       textAlign: TextAlign.center,
+                      style: AppTheme.manuscriptBody(context, fontSize: 16),
                       decoration: InputDecoration(
                         isDense: true,
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                        filled: true,
+                        fillColor: AppTheme.manuscriptFieldBg,
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: AppTheme.medievalBronze)),
                         contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                       ),
                       onChanged: (v) {
@@ -349,16 +333,19 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
               const SizedBox(height: 8),
               Row(
                 children: [
-                  Expanded(child: Text(AppLocalizations.trSafe(context,'power_points'), style: TextStyle(fontWeight: FontWeight.w500, color: AppTheme.medievalDarkBrown))),
+                  Expanded(child: Text(AppLocalizations.trSafe(context,'power_points'), style: AppTheme.manuscriptBody(context, fontSize: 16))),
                   SizedBox(
                     width: 80,
                     child: TextField(
                       controller: _powerPointsController,
                       keyboardType: TextInputType.number,
                       textAlign: TextAlign.center,
+                      style: AppTheme.manuscriptBody(context, fontSize: 16),
                       decoration: InputDecoration(
                         isDense: true,
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                        filled: true,
+                        fillColor: AppTheme.manuscriptFieldBg,
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: AppTheme.medievalBronze)),
                         contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                       ),
                       onChanged: (v) {
@@ -372,19 +359,17 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
               const SizedBox(height: 12),
               Text(
                 'Motivation',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.medievalDarkBrown,
-                    ),
+                style: AppTheme.manuscriptSectionTitle(context),
               ),
               const SizedBox(height: 8),
               TextField(
                 controller: _motivationController,
                 maxLines: 3,
+                style: AppTheme.manuscriptBody(context),
                 decoration: InputDecoration(
                   hintText: AppLocalizations.trSafe(context,'motivation_hint'),
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: AppTheme.manuscriptFieldBg,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: const BorderSide(color: AppTheme.medievalBronze, width: 2),
@@ -400,9 +385,7 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
                 ),
                 onChanged: (value) => characterProvider.updateCharacter(character.copyWith(motivation: value)),
               ),
-            ],
-          ),
-        ),
+        ],
       ),
     );
   }
@@ -414,38 +397,15 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
         final edition = game?.getEdition(character.editionId);
         if (edition == null) return const SizedBox();
 
-        return Card(
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  AppTheme.medievalBronze.withValues(alpha: 0.2),
-                  AppTheme.medievalGold.withValues(alpha: 0.1),
-                ],
+        return ParchmentWidget(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ManuscriptSectionHeader(
+                title: AppLocalizations.trSafe(context, 'characteristics'),
+                showDivider: true,
               ),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(Icons.star, color: AppTheme.medievalGold, size: 24),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Caractéristiques',
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: AppTheme.medievalDarkBrown,
-                            ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
+              const SizedBox(height: 16),
                   ...character.characteristics.entries.map((entry) {
                     return StatCard(
                       statName: entry.key,
@@ -482,9 +442,7 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
                       },
                     );
                   }),
-                ],
-              ),
-            ),
+            ],
           ),
         );
       },
@@ -494,37 +452,18 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
   Widget _buildTalentsCard(Character character, CharacterProvider characterProvider) {
     final candidates = GameData.getGameSystems().where((g) => g.id == character.gameId).toList();
     final gameSystem = candidates.isEmpty ? null : candidates.first;
-    return Card(
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              AppTheme.medievalCream,
-              AppTheme.medievalCream.withValues(alpha: 0.7),
-            ],
-          ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return ParchmentWidget(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  Icon(Icons.auto_awesome, color: AppTheme.medievalGold, size: 24),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      AppLocalizations.trSafe(context,'talents'),
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: AppTheme.medievalDarkBrown,
-                          ),
-                    ),
-                  ),
+              Expanded(
+                child: ManuscriptSectionHeader(
+                  title: AppLocalizations.trSafe(context,'talents'),
+                  showDivider: true,
+                ),
+              ),
                   if (gameSystem != null) ...[
                     IconButton(
                       icon: const Icon(Icons.casino, size: 20),
@@ -630,8 +569,6 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
                 ),
             ],
           ),
-        ),
-      ),
     );
   }
 
@@ -667,37 +604,18 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
   Widget _buildPowersCard(Character character, CharacterProvider characterProvider) {
     final candidates = GameData.getGameSystems().where((g) => g.id == character.gameId).toList();
     final gameSystem = candidates.isEmpty ? null : candidates.first;
-    return Card(
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              AppTheme.medievalBronze.withValues(alpha: 0.2),
-              AppTheme.medievalGold.withValues(alpha: 0.1),
-            ],
-          ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return ParchmentWidget(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  Icon(Icons.bolt, color: AppTheme.medievalGold, size: 24),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      AppLocalizations.trSafe(context,'powers'),
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: AppTheme.medievalDarkBrown,
-                          ),
-                    ),
-                  ),
+              Expanded(
+                child: ManuscriptSectionHeader(
+                  title: AppLocalizations.trSafe(context,'powers'),
+                  showDivider: true,
+                ),
+              ),
                   if (gameSystem != null) ...[
                     IconButton(
                       icon: const Icon(Icons.casino, size: 20),
@@ -834,8 +752,6 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
                 }),
             ],
           ),
-        ),
-      ),
     );
   }
 
@@ -903,37 +819,18 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
   Widget _buildCompetencesCard(Character character, CharacterProvider characterProvider) {
     final candidates = GameData.getGameSystems().where((g) => g.id == character.gameId).toList();
     final gameSystem = candidates.isEmpty ? null : candidates.first;
-    return Card(
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              AppTheme.medievalCream,
-              AppTheme.medievalCream.withValues(alpha: 0.7),
-            ],
-          ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return ParchmentWidget(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  Icon(Icons.school, color: AppTheme.medievalGold, size: 24),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      AppLocalizations.trSafe(context,'competences'),
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: AppTheme.medievalDarkBrown,
-                          ),
-                    ),
-                  ),
+              Expanded(
+                child: ManuscriptSectionHeader(
+                  title: AppLocalizations.trSafe(context,'competences'),
+                  showDivider: true,
+                ),
+              ),
                   if (gameSystem != null)
                     IconButton(
                       icon: const Icon(Icons.casino, size: 20),
@@ -1031,8 +928,6 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
                 }),
             ],
           ),
-        ),
-      ),
     );
   }
 
@@ -1084,37 +979,18 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
   Widget _buildEquipmentCard(Character character, CharacterProvider characterProvider) {
     final candidates = GameData.getGameSystems().where((g) => g.id == character.gameId).toList();
     final gameSystem = candidates.isEmpty ? null : candidates.first;
-    return Card(
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              AppTheme.medievalBronze.withValues(alpha: 0.2),
-              AppTheme.medievalGold.withValues(alpha: 0.1),
-            ],
-          ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return ParchmentWidget(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  Icon(Icons.backpack, color: AppTheme.medievalGold, size: 24),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      AppLocalizations.trSafe(context,'equipment'),
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: AppTheme.medievalDarkBrown,
-                          ),
-                    ),
-                  ),
+              Expanded(
+                child: ManuscriptSectionHeader(
+                  title: AppLocalizations.trSafe(context,'equipment'),
+                  showDivider: true,
+                ),
+              ),
                   if (gameSystem != null) ...[
                     IconButton(
                       icon: const Icon(Icons.casino, size: 20),
@@ -1218,8 +1094,6 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
                 ),
             ],
           ),
-        ),
-      ),
     );
   }
 
@@ -1252,42 +1126,17 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
   }
 
   Widget _buildDiceRollerCard() {
-    return Card(
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              AppTheme.medievalCream,
-              AppTheme.medievalCream.withValues(alpha: 0.7),
-            ],
+    return ParchmentWidget(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ManuscriptSectionHeader(
+            title: AppLocalizations.trSafe(context,'dice_roller_title'),
+            showDivider: true,
           ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.casino, color: AppTheme.medievalGold, size: 24),
-                  const SizedBox(width: 8),
-                  Text(
-                    AppLocalizations.trSafe(context,'dice_roller_title'),
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.medievalDarkBrown,
-                        ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              const DiceRoller(),
-            ],
-          ),
-        ),
+          const SizedBox(height: 16),
+          const DiceRoller(),
+        ],
       ),
     );
   }

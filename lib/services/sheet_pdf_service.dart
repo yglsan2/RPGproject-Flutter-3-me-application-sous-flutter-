@@ -6,8 +6,14 @@ import '../models/character.dart';
 import '../data/game_data.dart';
 import '../l10n/app_localizations.dart';
 
-/// Génère un PDF A4 de fiche personnage style INS/MV (ManyFaces).
+/// Génère un PDF A4 de fiche personnage style manuscrit / parchemin (INS/MV, ManyFaces).
 class SheetPdfService {
+  static final PdfColor _cream = PdfColor.fromInt(0xFFF5E6D3);
+  static final PdfColor _sepiaInk = PdfColor.fromInt(0xFF5C4033);
+  static final PdfColor _bronze = PdfColor.fromInt(0xFFCD7F32);
+  static final PdfColor _gold = PdfColor.fromInt(0xFFD4AF37);
+  static final PdfColor _borderLight = PdfColor.fromInt(0xFFE2D4B8);
+
   static const List<String> _defaultStatNames = [
     'Force', 'Agilité', 'Intelligence', 'Volonté', 'Perception', 'Présence',
   ];
@@ -65,7 +71,7 @@ class SheetPdfService {
                 padding: const pw.EdgeInsets.only(left: 8, right: 8),
                 child: pw.Text(
                   character.motivation,
-                  style: pw.TextStyle(fontSize: 10),
+                  style: pw.TextStyle(fontSize: 10, color: _sepiaInk),
                   textAlign: pw.TextAlign.left,
                 ),
               ),
@@ -99,7 +105,7 @@ class SheetPdfService {
       padding: const pw.EdgeInsets.symmetric(vertical: 12),
       decoration: pw.BoxDecoration(
         border: pw.Border(
-          bottom: pw.BorderSide(width: 2, color: PdfColors.brown800),
+          bottom: pw.BorderSide(width: 2, color: _bronze),
         ),
       ),
       child: pw.Column(
@@ -110,13 +116,13 @@ class SheetPdfService {
             style: pw.TextStyle(
               fontSize: 16,
               fontWeight: pw.FontWeight.bold,
-              color: PdfColors.brown800,
+              color: _sepiaInk,
             ),
           ),
           pw.SizedBox(height: 4),
           pw.Text(
             'ManyFaces – ${_formatDate(DateTime.now())}',
-            style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700),
+            style: pw.TextStyle(fontSize: 8, color: _bronze),
           ),
         ],
       ),
@@ -135,7 +141,7 @@ class SheetPdfService {
         style: pw.TextStyle(
           fontSize: 11,
           fontWeight: pw.FontWeight.bold,
-          color: PdfColors.brown700,
+          color: _sepiaInk,
         ),
       ),
     );
@@ -165,13 +171,13 @@ class SheetPdfService {
             width: 120,
             child: pw.Text(
               label,
-              style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey800),
+              style: pw.TextStyle(fontSize: 9, color: _sepiaInk),
             ),
           ),
           pw.Expanded(
             child: pw.Text(
               value,
-              style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold),
+              style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: _sepiaInk),
             ),
           ),
         ],
@@ -181,31 +187,32 @@ class SheetPdfService {
 
   static pw.Widget _statsTable(Character character, List<String> statNames) {
     return pw.Table(
-      border: pw.TableBorder.all(color: PdfColors.brown300, width: 0.5),
+      border: pw.TableBorder.all(color: _bronze, width: 0.8),
       columnWidths: {
         for (var i = 0; i < statNames.length; i++) i: const pw.FlexColumnWidth(1),
       },
       children: [
         pw.TableRow(
-          decoration: const pw.BoxDecoration(color: PdfColors.brown100),
+          decoration: pw.BoxDecoration(color: _borderLight),
           children: statNames
               .map((n) => pw.Padding(
                     padding: const pw.EdgeInsets.all(6),
                     child: pw.Text(
                       n,
-                      style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
+                      style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: _sepiaInk),
                       textAlign: pw.TextAlign.center,
                     ),
                   ))
               .toList(),
         ),
         pw.TableRow(
+          decoration: pw.BoxDecoration(color: _cream),
           children: statNames
               .map((n) => pw.Padding(
                     padding: const pw.EdgeInsets.all(6),
                     child: pw.Text(
                       '${character.characteristics[n] ?? 0}',
-                      style: const pw.TextStyle(fontSize: 11),
+                      style: pw.TextStyle(fontSize: 11, color: _sepiaInk),
                       textAlign: pw.TextAlign.center,
                     ),
                   ))
@@ -221,14 +228,15 @@ class SheetPdfService {
         padding: const pw.EdgeInsets.all(8),
         child: pw.Text(
           '—',
-          style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey600),
+          style: pw.TextStyle(fontSize: 9, color: _bronze),
         ),
       );
     }
     return pw.Container(
       padding: const pw.EdgeInsets.all(8),
       decoration: pw.BoxDecoration(
-        border: pw.Border.all(color: PdfColors.brown300, width: 0.5),
+        color: _cream,
+        border: pw.Border.all(color: _bronze, width: 0.8),
         borderRadius: pw.BorderRadius.circular(4),
       ),
       child: pw.Wrap(
@@ -239,11 +247,11 @@ class SheetPdfService {
                   margin: const pw.EdgeInsets.only(right: 6, bottom: 4),
                   padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: pw.BoxDecoration(
-                    color: PdfColors.brown50,
-                    border: pw.Border.all(color: PdfColors.brown200),
+                    color: _borderLight,
+                    border: pw.Border.all(color: _bronze),
                     borderRadius: pw.BorderRadius.circular(3),
                   ),
-                  child: pw.Text(s, style: const pw.TextStyle(fontSize: 9)),
+                  child: pw.Text(s, style: pw.TextStyle(fontSize: 9, color: _sepiaInk)),
                 ))
             .toList(),
       ),
@@ -256,14 +264,15 @@ class SheetPdfService {
         padding: const pw.EdgeInsets.all(8),
         child: pw.Text(
           '—',
-          style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey600),
+          style: pw.TextStyle(fontSize: 9, color: _bronze),
         ),
       );
     }
     return pw.Container(
       padding: const pw.EdgeInsets.all(8),
       decoration: pw.BoxDecoration(
-        border: pw.Border.all(color: PdfColors.brown300, width: 0.5),
+        color: _cream,
+        border: pw.Border.all(color: _bronze, width: 0.8),
         borderRadius: pw.BorderRadius.circular(4),
       ),
       child: pw.Table(
@@ -301,6 +310,7 @@ class SheetPdfService {
         style: pw.TextStyle(
           fontSize: 9,
           fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
+          color: _sepiaInk,
         ),
       ),
     );
@@ -312,14 +322,15 @@ class SheetPdfService {
         padding: const pw.EdgeInsets.all(8),
         child: pw.Text(
           '—',
-          style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey600),
+          style: pw.TextStyle(fontSize: 9, color: _bronze),
         ),
       );
     }
     return pw.Container(
       padding: const pw.EdgeInsets.all(8),
       decoration: pw.BoxDecoration(
-        border: pw.Border.all(color: PdfColors.brown300, width: 0.5),
+        color: _cream,
+        border: pw.Border.all(color: _bronze, width: 0.8),
         borderRadius: pw.BorderRadius.circular(4),
       ),
       child: pw.Wrap(
@@ -330,13 +341,13 @@ class SheetPdfService {
                   margin: const pw.EdgeInsets.only(right: 6, bottom: 4),
                   padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: pw.BoxDecoration(
-                    color: PdfColors.brown50,
-                    border: pw.Border.all(color: PdfColors.brown200),
+                    color: _borderLight,
+                    border: pw.Border.all(color: _bronze),
                     borderRadius: pw.BorderRadius.circular(3),
                   ),
                   child: pw.Text(
                     '${e.key} : ${e.value}',
-                    style: const pw.TextStyle(fontSize: 9),
+                    style: pw.TextStyle(fontSize: 9, color: _sepiaInk),
                   ),
                 ))
             .toList(),

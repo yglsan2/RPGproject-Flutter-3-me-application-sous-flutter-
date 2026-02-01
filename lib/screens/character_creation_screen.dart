@@ -11,6 +11,7 @@ import '../widgets/archetype_selector.dart';
 import 'character_detail_screen.dart';
 import '../theme/app_theme.dart';
 import '../widgets/parchment_widget.dart';
+import '../widgets/manuscript_section_header.dart';
 import 'dart:developer' as developer;
 
 class CharacterCreationScreen extends StatefulWidget {
@@ -32,6 +33,13 @@ class _CharacterCreationScreenState extends State<CharacterCreationScreen> {
   int _currentStep = 0;
   static const int _maxStep = 4;
   final Random _random = Random();
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   /// Nom du type de personnage traduit (Ange/Démon/Humain → clés type_angels/type_demons/type_humans).
   String _translatedTypeName(BuildContext context, String type) {
@@ -131,8 +139,12 @@ class _CharacterCreationScreenState extends State<CharacterCreationScreen> {
               children: [
                 _buildBreadcrumb(game, gameProvider),
                 Expanded(
-                  child: SingleChildScrollView(
-                    child: Stepper(
+                  child: Scrollbar(
+                    controller: _scrollController,
+                    thumbVisibility: true,
+                    child: SingleChildScrollView(
+                      controller: _scrollController,
+                      child: Stepper(
                       currentStep: _currentStep,
                       onStepTapped: (index) {
                         if (index < _currentStep) {
@@ -264,6 +276,7 @@ class _CharacterCreationScreenState extends State<CharacterCreationScreen> {
                   ),
                 ),
               ),
+            ),
                 _buildBottomNavBar(game, gameProvider),
               ],
             );
@@ -329,38 +342,15 @@ class _CharacterCreationScreenState extends State<CharacterCreationScreen> {
   }
 
   Widget _buildCharacterTypeSelector(GameSystem game) {
-    return Card(
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              AppTheme.medievalBronze.withValues(alpha: 0.2),
-              AppTheme.medievalGold.withValues(alpha: 0.1),
-            ],
+    return ParchmentWidget(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ManuscriptSectionHeader(
+            title: AppLocalizations.trSafe(context, 'type_character_title'),
+            showDivider: true,
           ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.person, color: AppTheme.medievalGold, size: 24),
-                  const SizedBox(width: 8),
-                  Text(
-                    AppLocalizations.trSafe(context, 'type_character_title'),
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.medievalDarkBrown,
-                        ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
+          const SizedBox(height: 16),
               Wrap(
                 spacing: 10,
                 runSpacing: 10,
@@ -440,8 +430,6 @@ class _CharacterCreationScreenState extends State<CharacterCreationScreen> {
               ],
             ],
           ),
-        ),
-      ),
     );
   }
 
@@ -618,36 +606,19 @@ class _CharacterCreationScreenState extends State<CharacterCreationScreen> {
         ),
       );
     }
-    return Card(
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          gradient: LinearGradient(
-            colors: [
-              AppTheme.medievalBronze.withValues(alpha: 0.2),
-              AppTheme.medievalGold.withValues(alpha: 0.1),
-            ],
-          ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return ParchmentWidget(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  Icon(Icons.star, color: AppTheme.medievalGold, size: 24),
-                  const SizedBox(width: 8),
-                  Text(
-                    _superiorLabelForType(_selectedCharacterType),
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                      color: AppTheme.medievalDarkBrown,
-                    ),
-                  ),
-                  const Spacer(),
-                  OutlinedButton.icon(
+              Expanded(
+                child: ManuscriptSectionHeader(
+                  title: _superiorLabelForType(_selectedCharacterType),
+                  showDivider: true,
+                ),
+              ),
+              OutlinedButton.icon(
                     onPressed: () {
                       setState(() => _selectedSuperior = superiors[_random.nextInt(superiors.length)]);
                     },
@@ -675,8 +646,6 @@ class _CharacterCreationScreenState extends State<CharacterCreationScreen> {
                 ),
             ],
           ),
-        ),
-      ),
     );
   }
 
@@ -708,20 +677,15 @@ class _CharacterCreationScreenState extends State<CharacterCreationScreen> {
 
   Widget _buildSummaryStep(GameSystem game, GameProvider gameProvider) {
     final editionName = game.getEdition(gameProvider.currentEditionId ?? '')?.name ?? '';
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              AppLocalizations.trSafe(context, 'step_summary'),
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.medievalDarkBrown,
-                  ),
-            ),
-            const SizedBox(height: 12),
+    return ParchmentWidget(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ManuscriptSectionHeader(
+            title: AppLocalizations.trSafe(context, 'step_summary'),
+            showDivider: true,
+          ),
+          const SizedBox(height: 12),
             _buildInfoRow(AppLocalizations.trSafe(context, 'game_label'), game.name),
             _buildInfoRow(AppLocalizations.trSafe(context,'edition_label'), editionName),
             _buildInfoRow(AppLocalizations.trSafe(context, 'type_label'), _selectedCharacterType != null ? _translatedTypeName(context, _selectedCharacterType!) : '—'),
@@ -745,7 +709,6 @@ class _CharacterCreationScreenState extends State<CharacterCreationScreen> {
             ),
           ],
         ),
-      ),
     );
   }
 
@@ -763,38 +726,15 @@ class _CharacterCreationScreenState extends State<CharacterCreationScreen> {
   }
 
   Widget _buildNameGenerator() {
-    return Card(
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              AppTheme.medievalCream,
-              AppTheme.medievalCream.withValues(alpha: 0.7),
-            ],
+    return ParchmentWidget(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ManuscriptSectionHeader(
+            title: AppLocalizations.trSafe(context, 'name_generator'),
+            showDivider: true,
           ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.auto_awesome, color: AppTheme.medievalGold, size: 24),
-                  const SizedBox(width: 8),
-                  Text(
-                    AppLocalizations.trSafe(context, 'name_generator'),
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.medievalDarkBrown,
-                        ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
+          const SizedBox(height: 16),
               Row(
                 children: [
                   Expanded(
@@ -802,7 +742,7 @@ class _CharacterCreationScreenState extends State<CharacterCreationScreen> {
                       value: _nameOrigin,
                       decoration: InputDecoration(
                         filled: true,
-                        fillColor: Colors.white,
+                        fillColor: AppTheme.manuscriptFieldBg,
                         labelText: AppLocalizations.trSafe(context,'origin'),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -842,7 +782,7 @@ class _CharacterCreationScreenState extends State<CharacterCreationScreen> {
                       value: _nameStyle,
                       decoration: InputDecoration(
                         filled: true,
-                        fillColor: Colors.white,
+                        fillColor: AppTheme.manuscriptFieldBg,
                         labelText: AppLocalizations.trSafe(context, 'style'),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -880,8 +820,6 @@ class _CharacterCreationScreenState extends State<CharacterCreationScreen> {
               ),
             ],
           ),
-        ),
-      ),
     );
   }
 

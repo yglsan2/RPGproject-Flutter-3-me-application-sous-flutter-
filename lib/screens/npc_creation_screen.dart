@@ -43,6 +43,13 @@ class _NPCCreationScreenState extends State<NPCCreationScreen> {
   String? _limitationName;
   bool _npcDiminished = true;
   final Random _random = Random();
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   // Tables de pouvoirs selon le PDF
   final List<String> _superiorPowers = [
@@ -138,9 +145,13 @@ class _NPCCreationScreenState extends State<NPCCreationScreen> {
             ],
           ),
         ),
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
+        child: Scrollbar(
+          controller: _scrollController,
+          thumbVisibility: true,
+          child: ListView(
+            controller: _scrollController,
+            padding: const EdgeInsets.all(16),
+            children: [
             _buildPreviewCard(),
             const SizedBox(height: 16),
             _buildTypeSelector(),
@@ -159,6 +170,7 @@ class _NPCCreationScreenState extends State<NPCCreationScreen> {
             const SizedBox(height: 16),
             _buildLimitationSelector(),
           ],
+        ),
         ),
       ),
     );

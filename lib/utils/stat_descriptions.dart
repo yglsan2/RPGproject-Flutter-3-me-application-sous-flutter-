@@ -11,7 +11,7 @@ class StatDescriptions {
     'Force': 'stat_force', 'Agilité': 'stat_agilite', 'Volonté': 'stat_volonte',
     'Perception': 'stat_perception', 'Présence': 'stat_presence', 'Intelligence': 'stat_intelligence',
     'Rêve': 'stat_reve', 'Empathie': 'stat_empathie', 'Intuition': 'stat_intuition',
-    'Apparence': 'stat_apparence', 'Corps': 'stat_corps', 'Âme': 'stat_ame', 'Esprit': 'stat_esprit',
+    'Précision': 'stat_precision', 'Apparence': 'stat_apparence', 'Corps': 'stat_corps', 'Âme': 'stat_ame', 'Esprit': 'stat_esprit',
     'Dextérité': 'stat_dexterite', 'Constitution': 'stat_constitution', 'Sagesse': 'stat_sagesse', 'Charisme': 'stat_charisme',
   };
 
@@ -20,7 +20,7 @@ class StatDescriptions {
     'Force': 'stat_desc_force', 'Agilité': 'stat_desc_agilite', 'Volonté': 'stat_desc_volonte',
     'Perception': 'stat_desc_perception', 'Présence': 'stat_desc_presence', 'Intelligence': 'stat_desc_intelligence',
     'Rêve': 'stat_desc_reve', 'Empathie': 'stat_desc_empathie', 'Intuition': 'stat_desc_intuition',
-    'Apparence': 'stat_desc_apparence', 'Corps': 'stat_desc_corps', 'Âme': 'stat_desc_ame', 'Esprit': 'stat_desc_esprit',
+    'Précision': 'stat_desc_precision', 'Apparence': 'stat_desc_apparence', 'Corps': 'stat_desc_corps', 'Âme': 'stat_desc_ame', 'Esprit': 'stat_desc_esprit',
     'Dextérité': 'stat_desc_dexterite', 'Constitution': 'stat_desc_constitution', 'Sagesse': 'stat_desc_sagesse', 'Charisme': 'stat_desc_charisme',
   };
 
@@ -31,6 +31,7 @@ class StatDescriptions {
     'Volonté': 'Résistance mentale, détermination, résistance aux influences.',
     'Perception': 'Vigilance, sens aiguisés, repérage et lecture des situations.',
     'Présence': 'Charisme, impact social, autorité et capacité à impressionner.',
+    'Précision': 'Pouvoirs magiques, armes à distance, soin et maîtrise de soi (INS/MV classique, FVPAPA).',
     'Rêve': 'Lien avec l\'onirique, intuition créative et imagination (éditions récentes INS/MV).',
     'Empathie': 'Ressenti des émotions d\'autrui, lien avec les autres et compréhension (éd. INS/MV).',
     'Intuition': 'Pressentiment, lecture des situations et flair (éditions INS/MV).',

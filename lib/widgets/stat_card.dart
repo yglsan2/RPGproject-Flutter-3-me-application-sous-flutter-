@@ -50,49 +50,44 @@ class _StatCardState extends State<StatCard> {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
+    return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              AppTheme.medievalCream,
-              AppTheme.medievalCream.withValues(alpha: 0.7),
-            ],
-          ),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        color: AppTheme.medievalCream.withValues(alpha: 0.6),
+        border: Border.all(
+          color: AppTheme.medievalBronze.withValues(alpha: 0.4),
+          width: 1.5,
         ),
-        child: ListTile(
-          leading: Icon(Icons.star, color: AppTheme.medievalGold, size: 24),
-          title: Tooltip(
-            message: StatDescriptions.getTranslatedDescription(context, widget.statName),
-            preferBelow: false,
-            child: MouseRegion(
-              cursor: SystemMouseCursors.help,
-              child: Text(
-                StatDescriptions.getTranslatedName(context, widget.statName),
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.medievalDarkBrown,
-                ),
-              ),
+      ),
+      child: ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: Icon(Icons.star, color: AppTheme.medievalGold, size: 22),
+        title: Tooltip(
+          message: StatDescriptions.getTranslatedDescription(context, widget.statName),
+          preferBelow: false,
+          child: MouseRegion(
+            cursor: SystemMouseCursors.help,
+            child: Text(
+              StatDescriptions.getTranslatedName(context, widget.statName),
+              style: AppTheme.manuscriptSectionTitle(context, color: AppTheme.medievalDarkBrown).copyWith(fontSize: 14),
             ),
           ),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 70,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: AppTheme.medievalBronze,
-                    width: 2,
-                  ),
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 70,
+              decoration: BoxDecoration(
+                color: AppTheme.manuscriptFieldBg,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: AppTheme.medievalBronze,
+                  width: 2,
                 ),
+              ),
                 child: TextField(
                   textAlign: TextAlign.center,
                   controller: _controller,
@@ -136,7 +131,6 @@ class _StatCardState extends State<StatCard> {
             ],
           ),
         ),
-      ),
     );
   }
 }

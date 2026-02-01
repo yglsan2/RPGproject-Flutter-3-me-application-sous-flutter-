@@ -343,11 +343,12 @@ class CharacterGeneratorService {
     }
   }
 
-  /// Pour INS/MV : noms d'éditions v4-v6 (Rêve, Empathie, Intuition) → clé archétype v1 (Intelligence).
+  /// Pour INS/MV : éditions v4-v6 utilisent Présence/Rêve|Empathie|Intuition, archétypes FVPAPA utilisent Apparence/Précision.
   static const Map<String, String> _insMvEditionStatToArchetype = {
-    'Rêve': 'Intelligence',
-    'Empathie': 'Intelligence',
-    'Intuition': 'Intelligence',
+    'Présence': 'Apparence',
+    'Rêve': 'Précision',
+    'Empathie': 'Précision',
+    'Intuition': 'Précision',
   };
 
   static Map<String, int> _generateStatsFromArchetype(Archetype archetype, int totalPoints, GameEdition edition, GameSystem gameSystem) {
