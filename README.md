@@ -1,20 +1,31 @@
-# ManyFaces
+# PNJDR
 
-Application de génération de fiches de personnages et PNJ pour jeux de rôle (INS/MV, etc.).
+Générateur de fiches PNJ pour **INS/MV v3** (In Nomine Satanis / Magna Veritas), en **français uniquement**.
 
-**Logiciel créé par DesertYGL**
+**Application libre sous licence GNU GPL v3** — © 2025 **DesertYGL**.
 
-Ce logiciel est libre, sous licence **GNU GPL v3**. Voir le fichier [LICENSE](LICENSE) pour les termes complets.
+Version personnalisée (application PNJDR) : un seul système de jeu (INS/MV), une seule édition (v3), interface en français, responsive (mobile, tablette, desktop).
 
-## Getting Started
+## Licence et auteur
 
-This project is a starting point for a Flutter application.
+PNJDR est un logiciel libre : vous pouvez le redistribuer et le modifier sous les termes de la **GNU General Public License v3**. Voir le fichier [LICENSE](LICENSE) pour le texte complet de la licence.
 
-A few resources to get you started if this is your first Flutter project:
+## Installation
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+```bash
+cd PNJDR
+flutter pub get
+flutter run
+```
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Documentation
+
+- **[INSTALLATION.md](INSTALLATION.md)** — Mode d’emploi des installeurs (Ubuntu/Debian, Arch, Windows, macOS, Android, iOS, Linux tarball).
+- **[MODE_EMPLOI.md](MODE_EMPLOI.md)** — Mode d’emploi de l’application (accueil, création PNJ/joueur, fiche détail, export, dés, import).
+
+## Contenu
+
+- **Jeu** : INS/MV uniquement, édition v3 (FVPAPA : Force, Volonté, Perception, Agilité, Précision, Apparence).
+- **Langue** : français uniquement (pas de sélecteur de langue).
+- **Écran d’accueil** : pas de choix de jeu ni d’édition ; liste des personnages sauvegardés et accès à la création de héros / PNJ.
+- **Fonctionnalités** : création de personnage, création de PNJ, fiche détail, export PDF/ODT/OMF/JSON, lanceur de dés, thème médiéval-fantastique.

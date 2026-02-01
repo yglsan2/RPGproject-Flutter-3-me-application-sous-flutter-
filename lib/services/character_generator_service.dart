@@ -3,6 +3,7 @@ import 'dart:developer' as developer;
 import '../models/character.dart';
 import '../models/game_system.dart';
 import '../models/game_edition.dart';
+import '../utils/roll_d6.dart';
 import 'npc_generator_service.dart';
 
 class CharacterGeneratorService {
@@ -62,8 +63,8 @@ class CharacterGeneratorService {
       final force = characteristics['Force'] ?? 0;
       final volonte = characteristics['Volonté'] ?? 0;
       fatiguePoints = force + volonte;
-      powerPoints = volonte + (characterType == 'Ange' || characterType == 'Démon' ? 2 : 0);
-      developer.log(('💪 [CHAR_GEN] INS/MV - PF: $fatiguePoints, PP: $powerPoints').toString());
+      powerPoints = volonte + 4;
+      developer.log(('💪 [CHAR_GEN] INS/MV v3 - PF: $fatiguePoints, PP max: $powerPoints (Volonté+4)').toString());
     } else if (gameSystem.id == 'agone') {
       final corps = characteristics['Corps'] ?? 0;
       final ame = characteristics['Âme'] ?? 0;
@@ -97,6 +98,7 @@ class CharacterGeneratorService {
             name: template.name,
             costPP: template.costPP,
             description: template.description,
+            level: 1,
             nameKey: template.nameKey,
             descriptionKey: template.descriptionKey,
           );
@@ -131,6 +133,7 @@ class CharacterGeneratorService {
       developer.log(('🎭 [CHAR_GEN] PNJ enrichi - Rôle: $role, Motivation: $npcMotivation').toString());
     }
 
+    final talentLevels = {for (final t in talents) t: 1};
     final character = Character(
       name: 'Nouveau Personnage',
       type: characterType,
@@ -146,137 +149,49 @@ class CharacterGeneratorService {
       gameId: gameSystem.id,
       editionId: editionId,
       isNPC: isNPC,
+      limitation: '',
+      talentLevels: talentLevels,
     );
 
     developer.log(('✅ [CHAR_GEN] Personnage généré avec succès: ${character.id}').toString());
     return character;
   }
 
-  /// Poids pour une valeur de caractéristique (INS/MV : favorise 2 et 3, évite 0, 1, 6).
-  static double _weightForStatValue(int value, int minValue, int maxValue) {
-    final center = (minValue <= 2 && maxValue >= 3) ? 2.5 : (minValue + maxValue) / 2.0;
-    return 1.0 / (1.0 + (value - center) * (value - center));
-  }
-
+  /// Tirages type dés : un D6 par caractéristique, puis ajustement minimal pour atteindre le total (évite les fiches plates).
   static Map<String, int> _generateBalancedStats(List<String> statNames, int totalPoints, int minValue, int maxValue) {
-    developer.log(('📊 [CHAR_GEN] Génération stats équilibrées').toString());
-    developer.log(('  - Stats: ${statNames.length}').toString());
-    developer.log(('  - Points: $totalPoints').toString());
-    developer.log(('  - Min: $minValue, Max: $maxValue').toString());
-    
-    final stats = <String, int>{};
+    developer.log(('📊 [CHAR_GEN] Génération stats par tirages dés (1 dé par carac.)').toString());
     final numStats = statNames.length;
-    final targetAverage = totalPoints / numStats;
-    var remainingPoints = totalPoints;
-    final guaranteedPoints = minValue * numStats;
-    remainingPoints -= guaranteedPoints;
+    final stats = <String, int>{};
 
-    developer.log(('  - Moyenne cible: ${targetAverage.toStringAsFixed(2)}').toString());
-    developer.log(('  - Points garantis: $guaranteedPoints').toString());
-    developer.log(('  - Points restants: $remainingPoints').toString());
+    // 1) Un jet de dé par caractéristique (distribution crédible, pas que des 2)
+    for (var i = 0; i < numStats; i++) {
+      final roll = RollD6.roll();
+      stats[statNames[i]] = roll.clamp(minValue, maxValue);
+    }
+    var currentSum = stats.values.reduce((a, b) => a + b);
+    var diff = totalPoints - currentSum;
+    developer.log(('  - Somme après jets: $currentSum, cible: $totalPoints, écart: $diff').toString());
 
-    for (final stat in statNames) { stats[stat] = minValue; }
-
-    final maxPerStat = maxValue - minValue;
-    final variations = List.filled(numStats, 0);
-    var pointsDistributed = 0;
-    final targetDistribution = (remainingPoints * 0.8).round();
-
-    developer.log(('  - Distribution pondérée: $targetDistribution points').toString());
-
-    while (pointsDistributed < targetDistribution && remainingPoints > 0) {
-      final statIndex = _selectStatIndexForDistribution(stats, statNames, targetAverage, minValue, maxValue, variations, maxPerStat);
-      if (statIndex != -1 && variations[statIndex] < maxPerStat) {
-        variations[statIndex]++;
-        pointsDistributed++;
-        remainingPoints--;
+    // 2) Ajustement minimal : ajouter ou retirer des points sur des stats tirées au hasard
+    while (diff != 0) {
+      if (diff > 0) {
+        final canRaise = statNames.where((s) => stats[s]! < maxValue).toList();
+        if (canRaise.isEmpty) break;
+        final stat = canRaise[_random.nextInt(canRaise.length)];
+        stats[stat] = stats[stat]! + 1;
+        diff--;
       } else {
-        break;
+        final canLower = statNames.where((s) => stats[s]! > minValue).toList();
+        if (canLower.isEmpty) break;
+        final stat = canLower[_random.nextInt(canLower.length)];
+        stats[stat] = stats[stat]! - 1;
+        diff++;
       }
     }
 
-    while (remainingPoints > 0) {
-      final statIndex = _selectStatIndexForDistribution(stats, statNames, targetAverage, minValue, maxValue, variations, maxPerStat);
-      if (statIndex != -1 && variations[statIndex] < maxPerStat) {
-        variations[statIndex]++;
-        remainingPoints--;
-      } else {
-        break;
-      }
-    }
-
-    for (var i = 0; i < statNames.length; i++) {
-      stats[statNames[i]] = stats[statNames[i]]! + variations[i];
-    }
-
-    final currentTotal = stats.values.reduce((a, b) => a + b);
-    final difference = totalPoints - currentTotal;
-
-    if (difference != 0) {
-      developer.log(('⚠️ [CHAR_GEN] Ajustement final: $difference points').toString());
-      final avg = totalPoints / numStats;
-      var closestIndex = 0;
-      var closestDiff = (stats[statNames[0]]! - avg).abs();
-      for (var i = 1; i < statNames.length; i++) {
-        final diff = (stats[statNames[i]]! - avg).abs();
-        if (diff < closestDiff) {
-          closestDiff = diff;
-          closestIndex = i;
-        }
-      }
-      stats[statNames[closestIndex]] = (stats[statNames[closestIndex]]! + difference).clamp(minValue, maxValue);
-    }
-
-    _optimizeLowValues(stats, statNames, minValue, maxValue, totalPoints);
-    
     final finalTotal = stats.values.reduce((a, b) => a + b);
     developer.log(('✅ [CHAR_GEN] Stats finales: $stats (Total: $finalTotal)').toString());
     return stats;
-  }
-
-  static int _selectStatIndexForDistribution(
-    Map<String, int> currentStats,
-    List<String> statNames,
-    double targetAverage,
-    int minValue,
-    int maxValue,
-    List<int> variations,
-    int maxPerStat,
-  ) {
-    final candidates = <int, double>{};
-    
-    for (var i = 0; i < statNames.length; i++) {
-      if (variations[i] >= maxPerStat) continue;
-      final currentValue = currentStats[statNames[i]]! + variations[i];
-      final distanceFromAverage = (currentValue - targetAverage).abs();
-      double weight = 1.0;
-      
-      if (currentValue <= minValue + 1) {
-        weight = 2.5;
-      } else if (currentValue >= maxValue - 1) {
-        weight = 0.15;
-      } else if (currentValue >= maxValue - 2) {
-        weight = 0.5;
-      } else if (distanceFromAverage < 1.0) {
-        weight = 1.5;
-      } else {
-        weight = 1.0;
-      }
-      
-      candidates[i] = weight;
-    }
-    
-    if (candidates.isEmpty) return -1;
-    
-    final totalWeight = candidates.values.reduce((a, b) => a + b);
-    var randomValue = _random.nextDouble() * totalWeight;
-    
-    for (final entry in candidates.entries) {
-      randomValue -= entry.value;
-      if (randomValue <= 0) return entry.key;
-    }
-    
-    return candidates.keys.first;
   }
 
   static void _optimizeLowValues(Map<String, int> stats, List<String> statNames, int minValue, int maxValue, int totalPoints) {
@@ -371,7 +286,7 @@ class CharacterGeneratorService {
     }
 
     for (final stat in stats.keys) {
-      final variation = _getWeightedVariation();
+      final variation = _getUniformVariation();
       stats[stat] = (stats[stat]! + variation).clamp(gameSystem.minStatValue, gameSystem.maxStatValue);
     }
 
@@ -379,11 +294,10 @@ class CharacterGeneratorService {
     return stats;
   }
 
-  static int _getWeightedVariation() {
-    final rand = _random.nextDouble();
-    if (rand < 0.6) return 0;
-    if (rand < 0.85) return 1;
-    return -1;
+  /// Variation uniforme : -1, 0 ou +1 avec la même probabilité (pas de pondération, client).
+  static int _getUniformVariation() {
+    final rand = _random.nextInt(3); // 0, 1 ou 2
+    return rand - 1; // -1, 0 ou +1
   }
 
   static int randomizeSingleStat(Map<String, int> currentStats, String statName, int totalPoints, int minValue, int maxValue) {
@@ -403,31 +317,15 @@ class CharacterGeneratorService {
       developer.log(('  ⚠️ Plage invalide, retour de $statMin').toString());
       return statMin;
     }
-    
-    final weights = <int, double>{};
-    for (int i = statMin; i <= statMax; i++) {
-      weights[i] = _weightForStatValue(i, minValue, maxValue);
-    }
-    
-    final totalWeight = weights.values.reduce((a, b) => a + b);
-    double roll;
-    try {
-      roll = Random.secure().nextDouble();
-    } catch (_) {
-      roll = Random(DateTime.now().microsecondsSinceEpoch).nextDouble();
-    }
-    var randomValue = roll * totalWeight;
 
-    for (final entry in weights.entries) {
-      randomValue -= entry.value;
-      if (randomValue <= 0) {
-        developer.log(('  ✅ Nouvelle valeur: ${entry.key}').toString());
-        return entry.key;
-      }
+    // Pas de pondération : chaque valeur entre statMin et statMax a la même probabilité (client).
+    int result;
+    try {
+      result = statMin + Random.secure().nextInt(statMax - statMin + 1);
+    } catch (_) {
+      result = statMin + _random.nextInt(statMax - statMin + 1);
     }
-    
-    final result = (statMin + statMax) ~/ 2;
-    developer.log(('  ✅ Nouvelle valeur (moyenne): $result').toString());
+    developer.log(('  ✅ Nouvelle valeur (uniforme): $result').toString());
     return result;
   }
 
@@ -453,6 +351,7 @@ class CharacterGeneratorService {
         name: template.name,
         costPP: template.costPP,
         description: template.description,
+        level: 1,
         nameKey: template.nameKey,
         descriptionKey: template.descriptionKey,
       ));
@@ -525,6 +424,7 @@ class CharacterGeneratorService {
       name: t.name,
       costPP: t.costPP,
       description: t.description,
+      level: 1,
       nameKey: t.nameKey,
       descriptionKey: t.descriptionKey,
     );

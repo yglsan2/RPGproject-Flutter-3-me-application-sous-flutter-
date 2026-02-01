@@ -6,7 +6,7 @@ import '../models/character.dart';
 import '../data/game_data.dart';
 import '../l10n/app_localizations.dart';
 
-/// Génère un PDF A4 de fiche personnage style manuscrit / parchemin (INS/MV, ManyFaces).
+/// Génère un PDF A4 de fiche personnage style manuscrit / parchemin (INS/MV v3, PNJDR).
 class SheetPdfService {
   static final PdfColor _cream = PdfColor.fromInt(0xFFF5E6D3);
   static final PdfColor _sepiaInk = PdfColor.fromInt(0xFF5C4033);
@@ -33,10 +33,10 @@ class SheetPdfService {
   static Future<Uint8List> buildFichePdf(Character character, Locale locale) async {
     final pdf = pw.Document(
       title: _tr(locale, 'sheet_title_pdf', {'name': character.name}),
-      author: 'ManyFaces',
+      author: 'PNJDR',
       subject: '${_tr(locale, character.isNPC ? 'npc' : 'player')} – ${character.type}',
-      keywords: 'INS/MV, ManyFaces, fiche, ${character.name}, ${character.superior}',
-      creator: 'ManyFaces (DesertYGL)',
+      keywords: 'INS/MV, PNJDR, fiche, ${character.name}, ${character.superior}',
+      creator: 'PNJDR (DesertYGL)',
     );
     final statNames = _statNamesFor(character);
 
@@ -53,17 +53,35 @@ class SheetPdfService {
               _row(_tr(locale, 'name'), character.name, locale),
               _row(_tr(locale, 'type_label'), character.type, locale),
               _row(_tr(locale, 'superior'), character.superior, locale),
+              if (character.gameId == 'ins-mv')
+                _row(_tr(locale, 'edition_label'), 'INS/MV v3', locale),
               _row(_tr(locale, 'role'), _tr(locale, character.isNPC ? 'npc' : 'player'), locale),
             ]),
             pw.SizedBox(height: 12),
             _sectionTitle(_tr(locale, 'resources')),
             _block([
               _row(_tr(locale, 'fatigue_points'), '${character.fatiguePoints}', locale),
+              if (character.gameId == 'ins-mv' && character.characteristics['Force'] != null && character.characteristics['Volonté'] != null)
+                _row(_tr(locale, 'fatigue_points_max'), '${character.characteristics['Force']! + character.characteristics['Volonté']!}', locale),
               _row(_tr(locale, 'power_points'), '${character.powerPoints}', locale),
+              if (character.gameId == 'ins-mv' && (character.characteristics['Volonté'] != null))
+                _row(_tr(locale, 'power_points_max'), '${character.characteristics['Volonté']! + 4}', locale),
             ]),
             pw.SizedBox(height: 12),
             _sectionTitle(_tr(locale, 'characteristics')),
             _statsTable(character, statNames),
+            if (character.limitation.trim().isNotEmpty) ...[
+              pw.SizedBox(height: 12),
+              _sectionTitle(_tr(locale, 'limitation_label')),
+              pw.Padding(
+                padding: const pw.EdgeInsets.only(left: 8, right: 8),
+                child: pw.Text(
+                  character.limitation,
+                  style: pw.TextStyle(fontSize: 10, color: _sepiaInk),
+                  textAlign: pw.TextAlign.left,
+                ),
+              ),
+            ],
             if (character.motivation.trim().isNotEmpty) ...[
               pw.SizedBox(height: 12),
               _sectionTitle(_tr(locale, 'motivation')),
@@ -78,7 +96,7 @@ class SheetPdfService {
             ],
             pw.SizedBox(height: 12),
             _sectionTitle(_tr(locale, 'talents')),
-            _listBlock(character.talents),
+            _talentsBlock(character.talents, character.talentLevels),
             pw.SizedBox(height: 12),
             _sectionTitle(_tr(locale, 'powers')),
             _powersBlock(character.powers, locale),
@@ -121,7 +139,7 @@ class SheetPdfService {
           ),
           pw.SizedBox(height: 4),
           pw.Text(
-            'ManyFaces – ${_formatDate(DateTime.now())}',
+            'PNJDR – ${_formatDate(DateTime.now())}',
             style: pw.TextStyle(fontSize: 8, color: _bronze),
           ),
         ],
@@ -258,6 +276,20 @@ class SheetPdfService {
     );
   }
 
+  static pw.Widget _talentsBlock(List<String> talents, Map<String, int> talentLevels) {
+    if (talents.isEmpty) {
+      return pw.Padding(
+        padding: const pw.EdgeInsets.all(8),
+        child: pw.Text('—', style: pw.TextStyle(fontSize: 9, color: _bronze)),
+      );
+    }
+    final labels = talents.map<String>((s) {
+      final lvl = talentLevels[s];
+      return lvl != null && lvl > 1 ? '$s (niv. $lvl)' : s;
+    }).toList();
+    return _listBlock(labels);
+  }
+
   static pw.Widget _powersBlock(List<Power> powers, Locale locale) {
     if (powers.isEmpty) {
       return pw.Padding(
@@ -290,13 +322,16 @@ class SheetPdfService {
               _cell(_tr(locale, 'description'), bold: true),
             ],
           ),
-          ...powers.map((p) => pw.TableRow(
-                children: [
-                  _cell(p.nameKey != null ? _tr(locale, p.nameKey!) : p.name),
-                  _cell('${p.costPP}'),
-                  _cell(p.descriptionKey != null ? _tr(locale, p.descriptionKey!) : (p.description.isNotEmpty ? p.description : '—')),
-                ],
-              )),
+          ...powers.map((p) {
+                final name = (p.nameKey != null ? _tr(locale, p.nameKey!) : p.name) + (p.level > 1 ? ' (niv. ${p.level})' : '');
+                return pw.TableRow(
+                  children: [
+                    _cell(name),
+                    _cell('${p.costPP}'),
+                    _cell(p.descriptionKey != null ? _tr(locale, p.descriptionKey!) : (p.description.isNotEmpty ? p.description : '—')),
+                  ],
+                );
+              }),
         ],
       ),
     );

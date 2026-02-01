@@ -16,6 +16,10 @@ class Character {
   String gameId;
   String editionId;
   bool isNPC;
+  /// INS/MV v3 : limitation (handicap optionnel, ex. démons 1d66).
+  String limitation;
+  /// INS/MV v3 : niveau par talent (nom → niveau 1–4). Si absent, niveau 1.
+  Map<String, int> talentLevels;
   DateTime createdAt;
   DateTime? updatedAt;
 
@@ -35,9 +39,12 @@ class Character {
     required this.gameId,
     required this.editionId,
     this.isNPC = false,
+    this.limitation = '',
+    Map<String, int>? talentLevels,
     DateTime? createdAt,
     this.updatedAt,
   })  : id = id ?? const Uuid().v4(),
+        talentLevels = talentLevels ?? {},
         createdAt = createdAt ?? DateTime.now();
 
   factory Character.fromJson(Map<String, dynamic> json) {
@@ -57,6 +64,8 @@ class Character {
       gameId: json['gameId'],
       editionId: json['editionId'],
       isNPC: json['isNPC'] ?? false,
+      limitation: json['limitation'] as String? ?? '',
+      talentLevels: json['talentLevels'] != null ? Map<String, int>.from(json['talentLevels']) : {},
       createdAt: DateTime.parse(json['createdAt']),
       updatedAt: json['updatedAt'] != null ? DateTime.parse(json['updatedAt']) : null,
     );
@@ -79,6 +88,8 @@ class Character {
       'gameId': gameId,
       'editionId': editionId,
       'isNPC': isNPC,
+      if (limitation.isNotEmpty) 'limitation': limitation,
+      if (talentLevels.isNotEmpty) 'talentLevels': talentLevels,
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt?.toIso8601String(),
     };
@@ -97,6 +108,8 @@ class Character {
     Map<String, int>? competences,
     List<String>? equipment,
     bool? isNPC,
+    String? limitation,
+    Map<String, int>? talentLevels,
   }) {
     return Character(
       id: id,
@@ -114,6 +127,8 @@ class Character {
       gameId: gameId,
       editionId: editionId,
       isNPC: isNPC ?? this.isNPC,
+      limitation: limitation ?? this.limitation,
+      talentLevels: talentLevels ?? this.talentLevels,
       createdAt: createdAt,
       updatedAt: DateTime.now(),
     );
@@ -124,6 +139,8 @@ class Power {
   final String name;
   final int costPP;
   final String description;
+  /// INS/MV v3 : niveau du pouvoir (1–5).
+  final int level;
   /// Clé l10n pour le nom (si non null, l'UI utilisera la traduction).
   final String? nameKey;
   /// Clé l10n pour la description (si non null, l'UI utilisera la traduction).
@@ -133,6 +150,7 @@ class Power {
     required this.name,
     required this.costPP,
     this.description = '',
+    this.level = 1,
     this.nameKey,
     this.descriptionKey,
   });
@@ -142,6 +160,7 @@ class Power {
       name: json['name'],
       costPP: json['costPP'],
       description: json['description'] ?? '',
+      level: json['level'] as int? ?? 1,
       nameKey: json['nameKey'] as String?,
       descriptionKey: json['descriptionKey'] as String?,
     );
@@ -152,8 +171,20 @@ class Power {
       'name': name,
       'costPP': costPP,
       'description': description,
+      if (level != 1) 'level': level,
       'nameKey': nameKey,
       'descriptionKey': descriptionKey,
     };
+  }
+
+  Power copyWith({String? name, int? costPP, String? description, int? level, String? nameKey, String? descriptionKey}) {
+    return Power(
+      name: name ?? this.name,
+      costPP: costPP ?? this.costPP,
+      description: description ?? this.description,
+      level: level ?? this.level,
+      nameKey: nameKey ?? this.nameKey,
+      descriptionKey: descriptionKey ?? this.descriptionKey,
+    );
   }
 }

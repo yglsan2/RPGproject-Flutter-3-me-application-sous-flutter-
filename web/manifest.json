@@ -1,11 +1,11 @@
 {
-    "name": "ManyFaces",
-    "short_name": "ManyFaces",
+    "name": "PNJDR",
+    "short_name": "PNJDR",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "PNJDR – Générateur de fiches PNJ pour INS/MV v3.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

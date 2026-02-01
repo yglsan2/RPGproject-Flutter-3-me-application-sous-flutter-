@@ -19,6 +19,16 @@ static void first_frame_cb(MyApplication* self, FlView* view) {
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
 }
 
+// Fallback : afficher la fenêtre après 2 s si le premier frame n'est pas arrivé
+// (évite "charge mais ne s'ouvre pas" sous Wayland ou si le rendu tarde).
+static gboolean show_window_fallback(gpointer user_data) {
+  GtkWidget* window = GTK_WIDGET(user_data);
+  if (window && !gtk_widget_get_visible(window)) {
+    gtk_widget_show(window);
+  }
+  return G_SOURCE_REMOVE;
+}
+
 // Implements GApplication::activate.
 static void my_application_activate(GApplication* application) {
   MyApplication* self = MY_APPLICATION(application);
@@ -45,11 +55,11 @@ static void my_application_activate(GApplication* application) {
   if (use_header_bar) {
     GtkHeaderBar* header_bar = GTK_HEADER_BAR(gtk_header_bar_new());
     gtk_widget_show(GTK_WIDGET(header_bar));
-    gtk_header_bar_set_title(header_bar, "ManyFaces");
+    gtk_header_bar_set_title(header_bar, "PNJDR");
     gtk_header_bar_set_show_close_button(header_bar, TRUE);
     gtk_window_set_titlebar(window, GTK_WIDGET(header_bar));
   } else {
-    gtk_window_set_title(window, "ManyFaces");
+    gtk_window_set_title(window, "PNJDR");
   }
 
   gtk_window_set_default_size(window, 1280, 720);
@@ -72,6 +82,9 @@ static void my_application_activate(GApplication* application) {
   g_signal_connect_swapped(view, "first-frame", G_CALLBACK(first_frame_cb),
                            self);
   gtk_widget_realize(GTK_WIDGET(view));
+
+  // Sécurité : afficher la fenêtre après 2 s si le premier frame n'arrive pas
+  g_timeout_add_seconds(2, show_window_fallback, window);
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
 

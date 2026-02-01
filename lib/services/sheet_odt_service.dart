@@ -48,20 +48,35 @@ class SheetOdtService {
     sb.write('<office:body><office:text>\n');
 
     sb.write('<text:h text:style-name="Heading_20_1">${_esc(_tr(locale, 'sheet_header').toUpperCase())}</text:h>\n');
-    sb.write('<text:p text:style-name="Standard">ManyFaces – ${_formatDate(DateTime.now())}</text:p>\n');
+    sb.write('<text:p text:style-name="Standard">PNJDR – ${_formatDate(DateTime.now())}</text:p>\n');
     sb.write('<text:p text:style-name="Standard"/>\n');
 
     sb.write('<text:h text:style-name="Heading_20_2">${_esc(_tr(locale, 'informations'))}</text:h>\n');
     sb.write('<text:p text:style-name="Standard"><text:span text:style-name="T1">${_esc(_tr(locale, 'name'))} : </text:span>${_esc(character.name)}</text:p>\n');
     sb.write('<text:p text:style-name="Standard"><text:span text:style-name="T1">${_esc(_tr(locale, 'type_label'))} : </text:span>${_esc(character.type)}</text:p>\n');
     sb.write('<text:p text:style-name="Standard"><text:span text:style-name="T1">${_esc(_tr(locale, 'superior'))} : </text:span>${_esc(character.superior)}</text:p>\n');
+    if (character.gameId == 'ins-mv') {
+      sb.write('<text:p text:style-name="Standard"><text:span text:style-name="T1">${_esc(_tr(locale, 'edition_label'))} : </text:span>INS/MV v3</text:p>\n');
+    }
     sb.write('<text:p text:style-name="Standard"><text:span text:style-name="T1">${_esc(_tr(locale, 'role'))} : </text:span>${_esc(_tr(locale, character.isNPC ? 'npc' : 'player'))}</text:p>\n');
     sb.write('<text:p text:style-name="Standard"/>\n');
 
     sb.write('<text:h text:style-name="Heading_20_2">${_esc(_tr(locale, 'resources'))}</text:h>\n');
     sb.write('<text:p text:style-name="Standard"><text:span text:style-name="T1">${_esc(_tr(locale, 'fatigue_points'))} : </text:span>${character.fatiguePoints}</text:p>\n');
+    if (character.gameId == 'ins-mv' && character.characteristics['Force'] != null && character.characteristics['Volonté'] != null) {
+      sb.write('<text:p text:style-name="Standard"><text:span text:style-name="T1">${_esc(_tr(locale, 'fatigue_points_max'))} : </text:span>${character.characteristics['Force']! + character.characteristics['Volonté']!}</text:p>\n');
+    }
     sb.write('<text:p text:style-name="Standard"><text:span text:style-name="T1">${_esc(_tr(locale, 'power_points'))} : </text:span>${character.powerPoints}</text:p>\n');
+    if (character.gameId == 'ins-mv' && (character.characteristics['Volonté'] != null)) {
+      sb.write('<text:p text:style-name="Standard"><text:span text:style-name="T1">${_esc(_tr(locale, 'power_points_max'))} : </text:span>${character.characteristics['Volonté']! + 4}</text:p>\n');
+    }
     sb.write('<text:p text:style-name="Standard"/>\n');
+
+    if (character.limitation.trim().isNotEmpty) {
+      sb.write('<text:h text:style-name="Heading_20_2">${_esc(_tr(locale, 'limitation_label'))}</text:h>\n');
+      sb.write('<text:p text:style-name="Standard">${_esc(character.limitation)}</text:p>\n');
+      sb.write('<text:p text:style-name="Standard"/>\n');
+    }
 
     sb.write('<text:h text:style-name="Heading_20_2">${_esc(_tr(locale, 'characteristics'))}</text:h>\n');
     sb.write('<table:table table:name="Caracteristiques" table:style-name="Table1">\n');
@@ -91,7 +106,11 @@ class SheetOdtService {
     if (character.talents.isEmpty) {
       sb.write('<text:p text:style-name="Standard">—</text:p>\n');
     } else {
-      sb.write('<text:p text:style-name="Standard">${character.talents.map((t) => _esc(t)).join(', ')}</text:p>\n');
+      final talentLabels = character.talents.map((t) {
+        final lvl = character.talentLevels[t];
+        return lvl != null && lvl > 1 ? '${_esc(t)} (niv. $lvl)' : _esc(t);
+      });
+      sb.write('<text:p text:style-name="Standard">${talentLabels.join(', ')}</text:p>\n');
     }
     sb.write('<text:p text:style-name="Standard"/>\n');
 
@@ -107,7 +126,7 @@ class SheetOdtService {
       sb.write('<table:table-cell><text:p text:style-name="Table_20_Heading">${_esc(_tr(locale, 'description'))}</text:p></table:table-cell>\n');
       sb.write('</table:table-row></table:table-header-rows>\n');
       for (final p in character.powers) {
-        final pName = p.nameKey != null ? _tr(locale, p.nameKey!) : p.name;
+        final pName = (p.nameKey != null ? _tr(locale, p.nameKey!) : p.name) + (p.level > 1 ? ' (niv. ${p.level})' : '');
         final pDesc = p.descriptionKey != null ? _tr(locale, p.descriptionKey!) : (p.description.isNotEmpty ? p.description : '—');
         sb.write('<table:table-row>\n');
         sb.write('<table:table-cell><text:p text:style-name="Table_20_Contents">${_esc(pName)}</text:p></table:table-cell>\n');
@@ -173,7 +192,7 @@ class SheetOdtService {
   <office:meta>
     <meta:creation-date>$iso</meta:creation-date>
     <dc:title>${_esc(character.name)} – ${_tr(locale, 'sheet_header')}</dc:title>
-    <dc:creator>ManyFaces</dc:creator>
+    <dc:creator>PNJDR</dc:creator>
     <dc:description>${_tr(locale, 'sheet_header')} – $roleLabel – ${_esc(character.type)}, ${_esc(character.superior)}</dc:description>
   </office:meta>
 </office:document-meta>''';

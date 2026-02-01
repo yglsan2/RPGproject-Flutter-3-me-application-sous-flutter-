@@ -28,7 +28,7 @@ class _CharacterCreationScreenState extends State<CharacterCreationScreen> {
   bool _isNPC = false;
   bool _npcDiminished = true;
   bool _useArchetype = true;
-  String _nameOrigin = 'Fantasy';
+  String _nameOrigin = 'Fantastique';
   String _nameStyle = 'Classique';
   int _currentStep = 0;
   static const int _maxStep = 4;
@@ -204,8 +204,8 @@ class _CharacterCreationScreenState extends State<CharacterCreationScreen> {
                       },
                       steps: [
                         Step(
-                          title: Text(AppLocalizations.trSafe(context,'type_and_options')),
-                          subtitle: _selectedCharacterType != null ? Text(_translatedTypeName(context, _selectedCharacterType!)) : null,
+                          title: Text(AppLocalizations.trSafe(context, 'step_1_title')),
+                          subtitle: Text(_selectedCharacterType != null ? _translatedTypeName(context, _selectedCharacterType!) : AppLocalizations.trSafe(context, 'step_1_subtitle')),
                           isActive: _currentStep >= 0,
                           state: _currentStep > 0 ? StepState.complete : StepState.indexed,
                           content: Column(
@@ -219,8 +219,8 @@ class _CharacterCreationScreenState extends State<CharacterCreationScreen> {
                           ),
                         ),
                         Step(
-                          title: Text(AppLocalizations.trSafe(context, 'superior')),
-                          subtitle: _selectedSuperior != null ? Text(_selectedSuperior!, overflow: TextOverflow.ellipsis) : null,
+                          title: Text(AppLocalizations.trSafe(context, 'step_2_title')),
+                          subtitle: Text(_selectedSuperior != null ? _selectedSuperior! : AppLocalizations.trSafe(context, 'step_2_subtitle'), overflow: TextOverflow.ellipsis),
                           isActive: _currentStep >= 1,
                           state: _currentStep > 1 ? StepState.complete : StepState.indexed,
                           content: ConstrainedBox(
@@ -229,8 +229,8 @@ class _CharacterCreationScreenState extends State<CharacterCreationScreen> {
                           ),
                         ),
                         Step(
-                          title: Text(AppLocalizations.trSafe(context, 'archetype')),
-                          subtitle: _selectedArchetype != null ? Text(_selectedArchetype!, overflow: TextOverflow.ellipsis) : null,
+                          title: Text(AppLocalizations.trSafe(context, 'step_3_title')),
+                          subtitle: Text(_selectedArchetype != null ? _selectedArchetype! : AppLocalizations.trSafe(context, 'step_3_subtitle'), overflow: TextOverflow.ellipsis),
                           isActive: _currentStep >= 2,
                           state: _currentStep > 2 ? StepState.complete : StepState.indexed,
                           content: ConstrainedBox(
@@ -260,14 +260,15 @@ class _CharacterCreationScreenState extends State<CharacterCreationScreen> {
                           ),
                         ),
                         Step(
-                        title: Text(AppLocalizations.trSafe(context, 'name')),
-                        subtitle: Text(_nameOrigin != 'Fantasy' || _nameStyle != 'Classique' ? '$_nameOrigin · $_nameStyle' : ''),
+                        title: Text(AppLocalizations.trSafe(context, 'step_4_title')),
+                        subtitle: Text(_nameOrigin != 'Fantastique' || _nameStyle != 'Classique' ? '$_nameOrigin · $_nameStyle' : AppLocalizations.trSafe(context, 'step_4_subtitle')),
                         isActive: _currentStep >= 3,
                         state: _currentStep > 3 ? StepState.complete : StepState.indexed,
                         content: _buildNameGenerator(),
                       ),
                       Step(
-                        title: Text(AppLocalizations.trSafe(context, 'step_summary')),
+                        title: Text(AppLocalizations.trSafe(context, 'step_5_title')),
+                        subtitle: Text(AppLocalizations.trSafe(context, 'step_5_subtitle')),
                         isActive: _currentStep >= 4,
                         state: StepState.indexed,
                         content: _buildSummaryStep(game, gameProvider),
@@ -877,7 +878,7 @@ class _CharacterCreationScreenState extends State<CharacterCreationScreen> {
     } else {
       useArchetype = false;
     }
-    const origins = ['Fantasy', 'Médiéval', 'Moderne', 'Antique'];
+    const origins = ['Fantastique', 'Médiéval', 'Moderne', 'Antique'];
     const styles = ['Classique', 'Épique', 'Court'];
     final nameOrigin = origins[_random.nextInt(origins.length)];
     final nameStyle = styles[_random.nextInt(styles.length)];

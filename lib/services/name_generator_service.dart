@@ -2,7 +2,7 @@ import 'dart:math';
 
 class NameGeneratorService {
   static final Map<String, Map<String, List<String>>> _nameBases = {
-    'Fantasy': {
+    'Fantastique': {
       'first': ['Ael', 'Bryn', 'Cael', 'Dara', 'Eira', 'Fael', 'Gwen', 'Hael', 'Iris', 'Jade', 'Kael', 'Lira', 'Mira', 'Nara', 'Ora', 'Pael', 'Quinn', 'Rael', 'Sara', 'Tara'],
       'last': ['Shadow', 'Bright', 'Storm', 'Fire', 'Ice', 'Wind', 'Earth', 'Star', 'Moon', 'Sun', 'Dawn', 'Dusk', 'Light', 'Dark', 'Silver', 'Gold'],
     },
@@ -14,7 +14,7 @@ class NameGeneratorService {
       'first': ['Alex', 'Jordan', 'Taylor', 'Morgan', 'Casey', 'Riley', 'Avery', 'Quinn', 'Sage', 'River', 'Phoenix', 'Skylar'],
       'last': ['Anderson', 'Brown', 'Davis', 'Garcia', 'Harris', 'Jackson', 'Johnson', 'Jones', 'Lee', 'Martinez', 'Miller'],
     },
-    'Sci-Fi': {
+    'Science-Fiction': {
       'first': ['Zara', 'Nex', 'Kira', 'Jax', 'Lyra', 'Zane', 'Nova', 'Orion', 'Astra', 'Vex', 'Luna', 'Cosmo'],
       'last': ['Prime', 'Vector', 'Nexus', 'Quantum', 'Nova', 'Stellar', 'Cosmic', 'Orbit', 'Pulse', 'Matrix'],
     },
@@ -36,14 +36,14 @@ class NameGeneratorService {
     },
   };
 
-  static final List<String> _origins = ['Fantasy', 'Médiéval', 'Moderne', 'Sci-Fi', 'Asiatique', 'Nordique', 'Latino', 'Arabe'];
+  static final List<String> _origins = ['Fantastique', 'Médiéval', 'Moderne', 'Science-Fiction', 'Asiatique', 'Nordique', 'Latino', 'Arabe'];
   static final List<String> _styles = ['Classique', 'Court', 'Long', 'Élégant', 'Brutal', 'Mystique'];
 
   static List<String> get origins => _origins;
   static List<String> get styles => _styles;
 
-  static String generate({String origin = 'Fantasy', String style = 'Classique'}) {
-    final base = _nameBases[origin] ?? _nameBases['Fantasy']!;
+  static String generate({String origin = 'Fantastique', String style = 'Classique'}) {
+    final base = _nameBases[origin] ?? _nameBases['Fantastique']!;
     final firstName = base['first']![Random().nextInt(base['first']!.length)];
     final lastName = base['last']![Random().nextInt(base['last']!.length)];
 

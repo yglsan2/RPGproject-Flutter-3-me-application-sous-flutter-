@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=PNJDR
+Comment=Générateur de fiches PNJ pour INS/MV v3
+Exec=/usr/bin/pnjdr
+Icon=pnjdr
+Type=Application
+Categories=Game;Utility;
+Keywords=PNJ;RPG;INS;MV;

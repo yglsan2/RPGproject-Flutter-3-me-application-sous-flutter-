@@ -68,11 +68,9 @@ class GameData {
   static String? getSuperiorNameKey(String superiorName) =>
       superiorNameToL10nKey[superiorName];
 
+  /// PNJDR : un seul système (INS/MV) avec une seule édition (v3).
   static List<GameSystem> getGameSystems() => [
     _getINSMVSystem(),
-    _getAgoneSystem(),
-    _getProphecySystem(),
-    _getDnDSystem(),
   ];
 
   // INS/MV
@@ -115,11 +113,11 @@ class GameData {
         ],
       },
       competences: ['Discrétion', 'Connaissances religieuses', 'Connaissances occultes', 'Combat', 'Persuasion', 'Observation', 'Survie', 'Médecine', 'Informatique', 'Conduite'],
-      playerPoints: 15,
-      npcPoints: 12,
-      minStatValue: 2,
+      playerPoints: 18,
+      npcPoints: 14,
+      minStatValue: 1,
       maxStatValue: 5,
-      editions: _getINSMVEditions(),
+      editions: _getINSMVEditionsV3Only(),
     );
   }
 
@@ -657,191 +655,20 @@ class GameData {
 
     };
   }
-  // Éditions INS/MV
-  static List<GameEdition> _getINSMVEditions() {
+  /// PNJDR : uniquement l'édition v3.
+  static List<GameEdition> _getINSMVEditionsV3Only() {
     return [
-      GameEdition(
-        id: 'ins-mv-v1',
-        name: 'INS/MV v1',
-        year: '1989',
-        description: 'Première édition : règles du dé 666, six caractéristiques FVPAPA (Force, Volonté, Perception, Agilité, Précision, Apparence), Archanges et Princes démoniaques.',
-        descriptionKey: 'edition_insmv_v1_description',
-        changesFromPrevious: null,
-        statNames: ['Force', 'Volonté', 'Perception', 'Agilité', 'Précision', 'Apparence'],
-        defaultStats: {'Force': 3, 'Volonté': 3, 'Perception': 3, 'Agilité': 3, 'Précision': 3, 'Apparence': 3},
-        archetypes: _getINSMVArchetypesV1(),
-      ),
-      GameEdition(
-        id: 'ins-mv-v2',
-        name: 'INS/MV v2',
-        year: '1993',
-        description: 'Deuxième édition : évolution des règles et du contexte. Même six caractéristiques FVPAPA.',
-        descriptionKey: 'edition_insmv_v2_description',
-        changesFromPrevious: 'Par rapport à la v1 : mise à jour des règles et du background.',
-        changesFromPreviousKey: 'edition_insmv_v2_changes',
-        statNames: ['Force', 'Volonté', 'Perception', 'Agilité', 'Précision', 'Apparence'],
-        defaultStats: {'Force': 3, 'Volonté': 3, 'Perception': 3, 'Agilité': 3, 'Précision': 3, 'Apparence': 3},
-        archetypes: _getINSMVArchetypesV1(),
-      ),
       GameEdition(
         id: 'ins-mv-v3',
         name: 'INS/MV v3',
         year: '1997',
         description: 'Troisième édition : table unique multiple, même système FVPAPA (Force, Volonté, Perception, Agilité, Précision, Apparence).',
         descriptionKey: 'edition_insmv_v3_description',
-        changesFromPrevious: 'Par rapport à la v2 : raffinement des tables et du système de résolution.',
-        changesFromPreviousKey: 'edition_insmv_v3_changes',
+        changesFromPrevious: null,
         statNames: ['Force', 'Volonté', 'Perception', 'Agilité', 'Précision', 'Apparence'],
         defaultStats: {'Force': 3, 'Volonté': 3, 'Perception': 3, 'Agilité': 3, 'Précision': 3, 'Apparence': 3},
         archetypes: _getINSMVArchetypesV1(),
       ),
-      GameEdition(
-        id: 'ins-mv-v4',
-        name: 'INS/MV v4',
-        year: '2003',
-        description: 'Quatrième édition : ligne unique multiple, ordre des caractéristiques modifié. Sixième caractéristique : Rêve (au lieu d\'Intelligence).',
-        descriptionKey: 'edition_insmv_v4_description',
-        changesFromPrevious: 'Par rapport à la v3 : nouvel ordre des stats (Force, Volonté, Agilité, Perception, Présence, Rêve) et évolution des règles.',
-        changesFromPreviousKey: 'edition_insmv_v4_changes',
-        statNames: ['Force', 'Volonté', 'Agilité', 'Perception', 'Présence', 'Rêve'],
-        defaultStats: {'Force': 3, 'Volonté': 3, 'Agilité': 3, 'Perception': 3, 'Présence': 3, 'Rêve': 3},
-        archetypes: _getINSMVArchetypesV1(),
-      ),
-      GameEdition(
-        id: 'ins-mv-v5',
-        name: 'INS/MV v5',
-        year: '2015',
-        description: 'Génération perdue – cinquième édition (financement participatif). Résolution avec dés inférieurs à la caractéristique. Sixième caractéristique : Empathie.',
-        descriptionKey: 'edition_insmv_v5_description',
-        changesFromPrevious: 'Par rapport à la v4 : nouveau système de résolution (dés < caractéristique), 6e caractéristique devient Empathie, contexte « Génération perdue ».',
-        changesFromPreviousKey: 'edition_insmv_v5_changes',
-        statNames: ['Force', 'Volonté', 'Agilité', 'Perception', 'Présence', 'Empathie'],
-        defaultStats: {'Force': 3, 'Volonté': 3, 'Agilité': 3, 'Perception': 3, 'Présence': 3, 'Empathie': 3},
-        archetypes: _getINSMVArchetypesV1(),
-      ),
-      GameEdition(
-        id: 'ins-mv-v6',
-        name: 'INS/MV v6',
-        year: '2020',
-        description: 'Sixième édition : Intuition en 6e caractéristique, règles actualisées.',
-        descriptionKey: 'edition_insmv_v6_description',
-        changesFromPrevious: 'Par rapport à la v5 : 6e caractéristique devient Intuition (au lieu d\'Empathie), mise à jour du contexte et des règles.',
-        changesFromPreviousKey: 'edition_insmv_v6_changes',
-        statNames: ['Force', 'Volonté', 'Agilité', 'Perception', 'Présence', 'Intuition'],
-        defaultStats: {'Force': 3, 'Volonté': 3, 'Agilité': 3, 'Perception': 3, 'Présence': 3, 'Intuition': 3},
-        archetypes: _getINSMVArchetypesV1(),
-      ),
     ];
-  }
-
-  // Agone (système simplifié)
-  static GameSystem _getAgoneSystem() {
-    return GameSystem(
-      id: 'agone',
-      name: 'Agone',
-      description: 'Jeu de rôle médiéval-fantastique',
-      characterTypes: ['Humain', 'Demi-Dieu'],
-      superiors: {
-        'Humain': ['Indépendant'],
-        'Demi-Dieu': ['Indépendant'],
-      },
-      availableTalents: ['Combat', 'Magie', 'Diplomatie'],
-      powers: {
-        'Humain': [],
-        'Demi-Dieu': [PowerTemplate(name: 'Pouvoir divin', costPP: 2)],
-      },
-      competences: ['Combat', 'Magie'],
-      playerPoints: 20,
-      npcPoints: 15,
-      minStatValue: 1,
-      maxStatValue: 6,
-      editions: [
-        GameEdition(
-          id: 'agone-v1',
-          name: 'Agone v1',
-          year: '1999',
-          description: 'Première édition',
-          statNames: ['Corps', 'Âme', 'Esprit', 'Rêve'],
-          defaultStats: {'Corps': 5, 'Âme': 5, 'Esprit': 5, 'Rêve': 5},
-          archetypes: {},
-        ),
-      ],
-    );
-  }
-
-  // Prophecy (système simplifié)
-  static GameSystem _getProphecySystem() {
-    return GameSystem(
-      id: 'prophecy',
-      name: 'Prophecy',
-      description: 'Jeu de rôle fantasy',
-      characterTypes: ['Humain', 'Elfe', 'Nain'],
-      superiors: {
-        'Humain': ['Indépendant'],
-        'Elfe': ['Indépendant'],
-        'Nain': ['Indépendant'],
-      },
-      availableTalents: ['Combat', 'Magie', 'Furtivité'],
-      powers: {
-        'Humain': [],
-        'Elfe': [PowerTemplate(name: 'Magie elfique', costPP: 2)],
-        'Nain': [PowerTemplate(name: 'Résistance', costPP: 1)],
-      },
-      competences: ['Combat', 'Magie'],
-      playerPoints: 18,
-      npcPoints: 14,
-      minStatValue: 1,
-      maxStatValue: 6,
-      editions: [
-        GameEdition(
-          id: 'prophecy-v1',
-          name: 'Prophecy v1',
-          year: '2000',
-          description: 'Première édition',
-          statNames: ['Force', 'Dextérité', 'Constitution', 'Intelligence', 'Sagesse', 'Charisme'],
-          defaultStats: {'Force': 3, 'Dextérité': 3, 'Constitution': 3, 'Intelligence': 3, 'Sagesse': 3, 'Charisme': 3},
-          archetypes: {},
-        ),
-      ],
-    );
-  }
-
-  // D&D (système simplifié)
-  static GameSystem _getDnDSystem() {
-    return GameSystem(
-      id: 'dnd',
-      name: 'D&D',
-      description: 'Dungeons & Dragons',
-      characterTypes: ['Humain', 'Elfe', 'Nain', 'Halfelin'],
-      superiors: {
-        'Humain': ['Indépendant'],
-        'Elfe': ['Indépendant'],
-        'Nain': ['Indépendant'],
-        'Halfelin': ['Indépendant'],
-      },
-      availableTalents: ['Combat', 'Magie', 'Furtivité', 'Diplomatie'],
-      powers: {
-        'Humain': [],
-        'Elfe': [PowerTemplate(name: 'Magie', costPP: 2)],
-        'Nain': [PowerTemplate(name: 'Résistance', costPP: 1)],
-        'Halfelin': [PowerTemplate(name: 'Chance', costPP: 1)],
-      },
-      competences: ['Combat', 'Magie', 'Furtivité'],
-      playerPoints: 20,
-      npcPoints: 15,
-      minStatValue: 1,
-      maxStatValue: 6,
-      editions: [
-        GameEdition(
-          id: 'dnd-5e',
-          name: 'D&D 5e',
-          year: '2014',
-          description: 'Cinquième édition',
-          statNames: ['Force', 'Dextérité', 'Constitution', 'Intelligence', 'Sagesse', 'Charisme'],
-          defaultStats: {'Force': 3, 'Dextérité': 3, 'Constitution': 3, 'Intelligence': 3, 'Sagesse': 3, 'Charisme': 3},
-          archetypes: {},
-        ),
-      ],
-    );
   }
 }

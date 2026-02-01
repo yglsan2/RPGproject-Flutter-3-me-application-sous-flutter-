@@ -8,11 +8,11 @@ import '../models/character.dart';
 import 'sheet_pdf_service.dart';
 import 'sheet_odt_service.dart';
 
-/// Format OMF (Open ManyFaces) – format de fiche personnage de l'application.
+/// Format OMF (Open PNJDR) – format de fiche personnage de l'application.
 class OmfFormat {
   static const String formatId = 'OMF';
   static const int version = 1;
-  static const String generator = 'ManyFaces';
+  static const String generator = 'PNJDR';
 
   static Map<String, dynamic> toOmfDocument(Character character) {
     return {
@@ -95,12 +95,12 @@ class StorageService {
     }
   }
 
-  /// Exporte la fiche personnage au format OMF (Open ManyFaces), format natif de l'application.
+  /// Exporte la fiche personnage au format OMF (Open PNJDR), format natif de l'application.
   static Future<String> exportCharacterToOmf(Character character) async {
     developer.log(('📤 [STORAGE] Export fiche OMF: ${character.name}').toString());
     try {
       final directory = await getApplicationDocumentsDirectory();
-      final dir = Directory('${directory.path}/ManyFaces_fiches');
+      final dir = Directory('${directory.path}/PNJDR_fiches');
       if (!await dir.exists()) await dir.create(recursive: true);
       final fileName = '${_sanitizeFileName(character.name)}_${character.id.substring(0, 8)}.omf';
       final file = File('${dir.path}/$fileName');
@@ -120,7 +120,7 @@ class StorageService {
     developer.log(('📤 [STORAGE] Export données brutes: ${character.name}').toString());
     try {
       final directory = await getApplicationDocumentsDirectory();
-      final dir = Directory('${directory.path}/ManyFaces_fiches');
+      final dir = Directory('${directory.path}/PNJDR_fiches');
       if (!await dir.exists()) await dir.create(recursive: true);
       final fileName = '${_sanitizeFileName(character.name)}_${character.id.substring(0, 8)}.json';
       final file = File('${dir.path}/$fileName');
@@ -140,7 +140,7 @@ class StorageService {
     try {
       final bytes = await SheetPdfService.buildFichePdf(character, locale);
       final directory = await getApplicationDocumentsDirectory();
-      final dir = Directory('${directory.path}/ManyFaces_fiches');
+      final dir = Directory('${directory.path}/PNJDR_fiches');
       if (!await dir.exists()) await dir.create(recursive: true);
       final fileName = '${_sanitizeFileName(character.name)}_fiche_${character.id.substring(0, 8)}.pdf';
       final file = File('${dir.path}/$fileName');
@@ -159,7 +159,7 @@ class StorageService {
     try {
       final bytes = await SheetOdtService.buildFicheOdt(character, locale);
       final directory = await getApplicationDocumentsDirectory();
-      final dir = Directory('${directory.path}/ManyFaces_fiches');
+      final dir = Directory('${directory.path}/PNJDR_fiches');
       if (!await dir.exists()) await dir.create(recursive: true);
       final fileName = '${_sanitizeFileName(character.name)}_fiche_${character.id.substring(0, 8)}.odt';
       final file = File('${dir.path}/$fileName');
@@ -177,7 +177,7 @@ class StorageService {
     return s.isEmpty ? 'fiche' : s;
   }
 
-  /// Importe un personnage depuis un fichier .omf (Open ManyFaces) ou .json (brut ou legacy).
+  /// Importe un personnage depuis un fichier .omf (Open PNJDR) ou .json (brut ou legacy).
   static Future<Character?> importCharacterFromFile(String filePath) async {
     developer.log(('📥 [STORAGE] Import du personnage depuis fichier: $filePath').toString());
     try {

@@ -13,6 +13,7 @@ import '../theme/app_theme.dart';
 import '../services/storage_service.dart';
 import '../services/character_generator_service.dart';
 import '../data/game_data.dart';
+import '../utils/stat_points_constraint.dart';
 
 class CharacterDetailScreen extends StatefulWidget {
   const CharacterDetailScreen({super.key});
@@ -26,6 +27,7 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
   final TextEditingController _motivationController = TextEditingController();
   final TextEditingController _fatigueController = TextEditingController();
   final TextEditingController _powerPointsController = TextEditingController();
+  final TextEditingController _limitationController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   String? _lastCharacterId;
 
@@ -39,6 +41,7 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
       _motivationController.text = character.motivation;
       _fatigueController.text = character.fatiguePoints.toString();
       _powerPointsController.text = character.powerPoints.toString();
+      _limitationController.text = character.limitation;
     }
   }
 
@@ -48,6 +51,7 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
     _motivationController.text = character.motivation;
     _fatigueController.text = character.fatiguePoints.toString();
     _powerPointsController.text = character.powerPoints.toString();
+    _limitationController.text = character.limitation;
   }
 
   @override
@@ -56,6 +60,7 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
     _motivationController.dispose();
     _fatigueController.dispose();
     _powerPointsController.dispose();
+    _limitationController.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -356,9 +361,40 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
                   ),
                 ],
               ),
+              if (character.gameId == 'ins-mv' && (character.characteristics['Volonté'] != null)) ...[
+                const SizedBox(height: 6),
+                Text(
+                  '${AppLocalizations.trSafe(context, 'power_points_max')} : ${(character.characteristics['Volonté']! + 4)}',
+                  style: AppTheme.manuscriptBody(context, fontSize: 13).copyWith(
+                    color: AppTheme.medievalBronze,
+                    fontStyle: FontStyle.italic,
+                  ),
+                ),
+              ],
+              if (character.type == 'Ange' || character.type == 'Démon') ...[
+                const SizedBox(height: 12),
+                Text(
+                  AppLocalizations.trSafe(context, 'limitation_field'),
+                  style: AppTheme.manuscriptSectionTitle(context, color: AppTheme.medievalDarkBrown).copyWith(fontSize: 14),
+                ),
+                const SizedBox(height: 6),
+                TextField(
+                  controller: _limitationController,
+                  onChanged: (v) => characterProvider.updateCharacter(character.copyWith(limitation: v)),
+                  maxLines: 1,
+                  style: AppTheme.manuscriptBody(context),
+                  decoration: InputDecoration(
+                    hintText: '—',
+                    isDense: true,
+                    filled: true,
+                    fillColor: AppTheme.manuscriptFieldBg,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: AppTheme.medievalBronze)),
+                  ),
+                ),
+              ],
               const SizedBox(height: 12),
               Text(
-                'Motivation',
+                AppLocalizations.trSafe(context, 'motivation'),
                 style: AppTheme.manuscriptSectionTitle(context),
               ),
               const SizedBox(height: 8),
@@ -397,47 +433,71 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
         final edition = game?.getEdition(character.editionId);
         if (edition == null) return const SizedBox();
 
+        final totalPoints = character.isNPC ? (game?.npcPoints ?? 14) : (game?.playerPoints ?? 18);
+        final minStat = game?.minStatValue ?? 1;
+        final maxStat = game?.maxStatValue ?? 5;
+        final statNames = edition.statNames;
+        final currentTotal = character.characteristics.values.fold<int>(0, (a, b) => a + b);
+
         return ParchmentWidget(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ManuscriptSectionHeader(
-                title: AppLocalizations.trSafe(context, 'characteristics'),
-                showDivider: true,
+              Row(
+                children: [
+                  Expanded(
+                    child: ManuscriptSectionHeader(
+                      title: AppLocalizations.trSafe(context, 'characteristics'),
+                      showDivider: true,
+                    ),
+                  ),
+                  Text(
+                    '${AppLocalizations.trSafe(context, 'points_characteristics')} : $currentTotal / $totalPoints',
+                    style: AppTheme.manuscriptBody(context, fontSize: 13).copyWith(
+                      color: currentTotal == totalPoints ? AppTheme.medievalBronze : AppTheme.medievalDarkBrown,
+                      fontWeight: currentTotal != totalPoints ? FontWeight.bold : null,
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 16),
                   ...character.characteristics.entries.map((entry) {
                     return StatCard(
                       statName: entry.key,
                       value: entry.value,
-                      minValue: game?.minStatValue ?? 2,
-                      maxValue: game?.maxStatValue ?? 5,
+                      minValue: minStat,
+                      maxValue: maxStat,
                       onChanged: (newValue) {
-                        final updated = character.copyWith(
-                          characteristics: {
-                            ...character.characteristics,
-                            entry.key: newValue,
-                          },
+                        final newCharacteristics = applyStatChange(
+                          character.characteristics,
+                          entry.key,
+                          newValue,
+                          statNames,
+                          totalPoints,
+                          minStat,
+                          maxStat,
                         );
-                        characterProvider.updateCharacter(updated);
+                        characterProvider.updateCharacter(character.copyWith(characteristics: newCharacteristics));
                       },
                       onRandomize: () {
                         if (game != null) {
-                          final totalPoints = character.isNPC ? game.npcPoints : game.playerPoints;
                           final newValue = CharacterGeneratorService.randomizeSingleStat(
                             character.characteristics,
                             entry.key,
                             totalPoints,
-                            game.minStatValue,
-                            game.maxStatValue,
+                            minStat,
+                            maxStat,
                           );
-                          final updated = character.copyWith(
-                            characteristics: {
-                              ...character.characteristics,
-                              entry.key: newValue,
-                            },
+                          final newCharacteristics = applyStatChange(
+                            character.characteristics,
+                            entry.key,
+                            newValue,
+                            statNames,
+                            totalPoints,
+                            minStat,
+                            maxStat,
                           );
-                          characterProvider.updateCharacter(updated);
+                          characterProvider.updateCharacter(character.copyWith(characteristics: newCharacteristics));
                         }
                       },
                     );
@@ -469,7 +529,8 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
                       icon: const Icon(Icons.casino, size: 20),
                       onPressed: () {
                         final newList = CharacterGeneratorService.generateRandomTalents(gameSystem, isNPC: character.isNPC);
-                        characterProvider.updateCharacter(character.copyWith(talents: newList));
+                        final newLevels = {for (final t in newList) t: 1};
+                        characterProvider.updateCharacter(character.copyWith(talents: newList, talentLevels: newLevels));
                       },
                       tooltip: AppLocalizations.trSafe(context,'roll_all'),
                     ),
@@ -481,6 +542,7 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
                             : AppLocalizations.trSafe(context, 'new_talent');
                         characterProvider.updateCharacter(character.copyWith(
                           talents: [...character.talents, name],
+                          talentLevels: {...character.talentLevels, name: 1},
                         ));
                       },
                       tooltip: 'Ajouter (tirage)',
@@ -525,7 +587,9 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
                           Icon(Icons.star, color: AppTheme.medievalGold, size: 18),
                           const SizedBox(width: 6),
                           Text(
-                            talent,
+                            character.talentLevels[talent] != null && character.talentLevels[talent]! > 1
+                                ? '$talent (niv. ${character.talentLevels[talent]})'
+                                : talent,
                             style: const TextStyle(
                               fontWeight: FontWeight.bold,
                               color: AppTheme.medievalDarkBrown,
@@ -538,7 +602,8 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
                                 ? () {
                                     final newTalent = CharacterGeneratorService.pickRandomTalent(gameSystem);
                                     final newList = List<String>.from(character.talents)..[index] = newTalent;
-                                    characterProvider.updateCharacter(character.copyWith(talents: newList));
+                                    final newLevels = {...character.talentLevels, newTalent: 1};
+                                    characterProvider.updateCharacter(character.copyWith(talents: newList, talentLevels: newLevels));
                                   }
                                 : null,
                             tooltip: AppLocalizations.trSafe(context,'roll_draw'),
@@ -556,7 +621,8 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
                             icon: const Icon(Icons.close, size: 16),
                             onPressed: () {
                               final newList = List<String>.from(character.talents)..removeAt(index);
-                              characterProvider.updateCharacter(character.copyWith(talents: newList));
+                              final newLevels = Map<String, int>.from(character.talentLevels)..remove(talent);
+                              characterProvider.updateCharacter(character.copyWith(talents: newList, talentLevels: newLevels));
                             },
                             tooltip: AppLocalizations.trSafe(context,'detail_delete'),
                             padding: EdgeInsets.zero,
@@ -573,31 +639,54 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
   }
 
   Future<void> _showEditTalentDialog(Character character, CharacterProvider characterProvider, int index, String current) async {
-    final controller = TextEditingController(text: current);
+    final nameCtrl = TextEditingController(text: current);
+    int level = character.talentLevels[current] ?? 1;
     final result = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(AppLocalizations.trSafe(context,'edit_talent')),
-        content: TextField(
-          controller: controller,
-          decoration: InputDecoration(labelText: AppLocalizations.trSafe(context,'talent_name')),
-          autofocus: true,
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppLocalizations.trSafe(ctx, 'cancel'))),
-          FilledButton(
-            onPressed: () {
-              final v = controller.text.trim();
-              if (v.isNotEmpty) Navigator.pop(ctx, true);
-            },
-            child: Text(AppLocalizations.trSafe(context,'dialog_save')),
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          title: Text(AppLocalizations.trSafe(context,'edit_talent')),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: nameCtrl,
+                  decoration: InputDecoration(labelText: AppLocalizations.trSafe(context,'talent_name')),
+                  autofocus: true,
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Text(AppLocalizations.trSafe(context, 'talent_level'), style: AppTheme.manuscriptBody(context)),
+                    const SizedBox(width: 12),
+                    DropdownButton<int>(
+                      value: level.clamp(1, 4),
+                      items: [1, 2, 3, 4].map((n) => DropdownMenuItem(value: n, child: Text('$n'))).toList(),
+                      onChanged: (v) => setState(() => level = v ?? 1),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
-        ],
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppLocalizations.trSafe(ctx, 'cancel'))),
+            FilledButton(
+              onPressed: () {
+                if (nameCtrl.text.trim().isNotEmpty) Navigator.pop(ctx, true);
+              },
+              child: Text(AppLocalizations.trSafe(context,'dialog_save')),
+            ),
+          ],
+        ),
       ),
     );
-    if (result == true && controller.text.trim().isNotEmpty) {
-      final newList = List<String>.from(character.talents)..[index] = controller.text.trim();
-      characterProvider.updateCharacter(character.copyWith(talents: newList));
+    if (result == true && nameCtrl.text.trim().isNotEmpty) {
+      final newName = nameCtrl.text.trim();
+      final newList = List<String>.from(character.talents)..[index] = newName;
+      final newLevels = Map<String, int>.from(character.talentLevels)..[newName] = level.clamp(1, 4);
+      characterProvider.updateCharacter(character.copyWith(talents: newList, talentLevels: newLevels));
     }
   }
 
@@ -693,7 +782,7 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(
-                                '${power.costPP} PP',
+                                power.level > 1 ? '${power.costPP} PP · niv. ${power.level}' : '${power.costPP} PP',
                                 style: const TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 12,
@@ -759,57 +848,71 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
     final nameCtrl = TextEditingController(text: power.name);
     final costCtrl = TextEditingController(text: power.costPP.toString());
     final descCtrl = TextEditingController(text: power.description);
+    int level = power.level;
     final result = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(AppLocalizations.trSafe(context,'edit_power')),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: nameCtrl,
-                decoration: InputDecoration(labelText: AppLocalizations.trSafe(context,'power_name')),
-                autofocus: true,
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: costCtrl,
-                decoration: InputDecoration(labelText: AppLocalizations.trSafe(context, 'power_cost')),
-                keyboardType: TextInputType.number,
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: descCtrl,
-                decoration: InputDecoration(labelText: AppLocalizations.trSafe(context,'power_description')),
-                maxLines: 2,
-              ),
-            ],
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          title: Text(AppLocalizations.trSafe(context,'edit_power')),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: nameCtrl,
+                  decoration: InputDecoration(labelText: AppLocalizations.trSafe(context,'power_name')),
+                  autofocus: true,
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: costCtrl,
+                  decoration: InputDecoration(labelText: AppLocalizations.trSafe(context, 'power_cost')),
+                  keyboardType: TextInputType.number,
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Text(AppLocalizations.trSafe(context, 'power_level'), style: AppTheme.manuscriptBody(context)),
+                    const SizedBox(width: 12),
+                    DropdownButton<int>(
+                      value: level.clamp(1, 5),
+                      items: [1, 2, 3, 4, 5].map((n) => DropdownMenuItem(value: n, child: Text('$n'))).toList(),
+                      onChanged: (v) => setState(() => level = v ?? 1),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: descCtrl,
+                  decoration: InputDecoration(labelText: AppLocalizations.trSafe(context,'power_description')),
+                  maxLines: 2,
+                ),
+              ],
+            ),
           ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppLocalizations.trSafe(ctx, 'cancel'))),
+            FilledButton(
+              onPressed: () {
+                final name = nameCtrl.text.trim();
+                final cost = int.tryParse(costCtrl.text);
+                if (name.isNotEmpty && cost != null && cost >= 0) Navigator.pop(ctx, true);
+              },
+              child: Text(AppLocalizations.trSafe(context,'dialog_save')),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppLocalizations.trSafe(ctx, 'cancel'))),
-          FilledButton(
-            onPressed: () {
-              final name = nameCtrl.text.trim();
-              final cost = int.tryParse(costCtrl.text);
-              if (name.isNotEmpty && cost != null && cost >= 0) Navigator.pop(ctx, true);
-            },
-            child: Text(AppLocalizations.trSafe(context,'dialog_save')),
-          ),
-        ],
       ),
     );
     if (result == true &&
         nameCtrl.text.trim().isNotEmpty &&
         int.tryParse(costCtrl.text) != null &&
         (int.tryParse(costCtrl.text) ?? 0) >= 0) {
-      final p = Power(
+      final p = power.copyWith(
         name: nameCtrl.text.trim(),
         costPP: int.tryParse(costCtrl.text) ?? power.costPP,
         description: descCtrl.text.trim(),
-        nameKey: null,
-        descriptionKey: null,
+        level: level.clamp(1, 5),
       );
       final newList = List<Power>.from(character.powers)..[index] = p;
       characterProvider.updateCharacter(character.copyWith(powers: newList));
@@ -1147,6 +1250,7 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
       motivation: _motivationController.text,
       fatiguePoints: int.tryParse(_fatigueController.text) ?? character.fatiguePoints,
       powerPoints: int.tryParse(_powerPointsController.text) ?? character.powerPoints,
+      limitation: _limitationController.text,
     );
     characterProvider.updateCharacter(updated);
     characterProvider.saveCharacter(updated);

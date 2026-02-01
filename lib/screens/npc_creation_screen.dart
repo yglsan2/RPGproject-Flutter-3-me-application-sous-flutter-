@@ -10,7 +10,9 @@ import '../services/name_generator_service.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 import '../utils/stat_descriptions.dart';
+import '../utils/stat_points_constraint.dart';
 import '../utils/roll_d6.dart';
+import '../data/game_data.dart';
 import 'character_detail_screen.dart';
 
 class NPCCreationScreen extends StatefulWidget {
@@ -31,7 +33,7 @@ class _NPCCreationScreenState extends State<NPCCreationScreen> {
     'VO': 0, // Volonté
     'AG': 0, // Agilité
     'PE': 0, // Perception
-    'PR': 0, // Présence
+    'PR': 0, // Précision (INS/MV v3)
     'AP': 0, // Apparence (?)
   };
   /// Pouvoirs par slot (1-5). Clé = numéro de pouvoir, valeur = nom du pouvoir.
@@ -42,6 +44,8 @@ class _NPCCreationScreenState extends State<NPCCreationScreen> {
   bool _hasLimitation = false;
   String? _limitationName;
   bool _npcDiminished = true;
+  /// Archétype INS/MV v3 (nom = supérieur, ex. "Blandine (Rêves)"). Si null, génération aléatoire.
+  String? _selectedArchetype;
   final Random _random = Random();
   final ScrollController _scrollController = ScrollController();
 
@@ -152,6 +156,8 @@ class _NPCCreationScreenState extends State<NPCCreationScreen> {
             controller: _scrollController,
             padding: const EdgeInsets.all(16),
             children: [
+            _buildIntroCard(),
+            const SizedBox(height: 16),
             _buildPreviewCard(),
             const SizedBox(height: 16),
             _buildTypeSelector(),
@@ -159,18 +165,207 @@ class _NPCCreationScreenState extends State<NPCCreationScreen> {
             _buildNPCOptionsCard(),
             const SizedBox(height: 16),
             if (_selectedType == 'AUTRE') ...[_buildSubTypeSelector(), const SizedBox(height: 16)],
-            const SizedBox(height: 16),
-            _buildGradeSelector(),
-            const SizedBox(height: 16),
-            if (_selectedType != null) _buildSuperiorSelector(),
-            const SizedBox(height: 16),
+            if (_selectedType != null && _selectedType != 'AUTRE') ...[_buildSuperiorSelector(), const SizedBox(height: 16)],
+            if (_selectedType != null && _selectedType != 'AUTRE') ...[_buildArchetypeSelector(), const SizedBox(height: 16)],
             _buildCharacteristicsSelector(),
             const SizedBox(height: 16),
-            _buildPowersSelector(),
+            _buildPowersInfoCard(),
             const SizedBox(height: 16),
             _buildLimitationSelector(),
           ],
         ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildIntroCard() {
+    return Card(
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              AppTheme.medievalGold.withValues(alpha: 0.2),
+              AppTheme.medievalBronze.withValues(alpha: 0.1),
+            ],
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.menu_book, color: AppTheme.medievalGold, size: 24),
+                  const SizedBox(width: 8),
+                  Text(
+                    AppLocalizations.trSafe(context, 'npc_intro_title'),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                      color: AppTheme.medievalDarkBrown,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                AppLocalizations.trSafe(context, 'npc_intro_body'),
+                style: TextStyle(
+                  fontSize: 13,
+                  color: AppTheme.medievalDarkBrown.withValues(alpha: 0.9),
+                  height: 1.4,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildArchetypeSelector() {
+    final gameProvider = Provider.of<GameProvider>(context);
+    final game = gameProvider.currentGame;
+    if (game == null) return const SizedBox();
+    final editionId = gameProvider.currentEditionId ?? game.editions.first.id;
+    final edition = game.getEdition(editionId);
+    final characterType = _selectedType == 'ANGE' ? 'Ange' : _selectedType == 'DEMON' ? 'Démon' : 'Humain';
+    final archMap = edition?.archetypes[characterType];
+    if (archMap == null || archMap.isEmpty) return const SizedBox();
+
+    final archetypeNames = archMap.keys.toList();
+    return Card(
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          gradient: LinearGradient(
+            colors: [
+              AppTheme.medievalCream,
+              AppTheme.medievalCream.withValues(alpha: 0.7),
+            ],
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                AppLocalizations.trSafe(context, 'archetype'),
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                  color: AppTheme.medievalDarkBrown,
+                ),
+              ),
+              _buildSectionDescription(
+                AppLocalizations.trSafe(context, 'use_archetype'),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _buildSelectableButton(
+                    label: AppLocalizations.trSafe(context, 'random_choice'),
+                    isSelected: _selectedArchetype == null || _selectedArchetype!.isEmpty,
+                    onTap: () => setState(() => _selectedArchetype = null),
+                  ),
+                  ...archetypeNames.take(12).map((name) {
+                    return _buildSelectableButton(
+                      label: name,
+                      isSelected: _selectedArchetype == name,
+                      onTap: () => setState(() => _selectedArchetype = name),
+                    );
+                  }),
+                ],
+              ),
+              if (archetypeNames.length > 12)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: TextButton.icon(
+                    onPressed: () => _showArchetypePicker(archetypeNames),
+                    icon: const Icon(Icons.list, size: 18),
+                    label: Text(AppLocalizations.trSafe(context, 'see_all_count', {'count': '${archetypeNames.length}'})),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showArchetypePicker(List<String> names) {
+    showModalBottomSheet(
+      context: context,
+      builder: (ctx) => SizedBox(
+        height: MediaQuery.of(context).size.height * 0.5,
+        child: ListView.builder(
+          itemCount: names.length,
+          itemBuilder: (_, i) {
+            final name = names[i];
+            return ListTile(
+              title: Text(name),
+              selected: _selectedArchetype == name,
+              onTap: () {
+                setState(() => _selectedArchetype = name);
+                Navigator.pop(ctx);
+              },
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPowersInfoCard() {
+    return Card(
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          gradient: LinearGradient(
+            colors: [
+              AppTheme.medievalCream,
+              AppTheme.medievalCream.withValues(alpha: 0.7),
+            ],
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.bolt, color: AppTheme.medievalGold, size: 22),
+                  const SizedBox(width: 8),
+                  Text(
+                    AppLocalizations.trSafe(context, 'npc_powers_auto'),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                      color: AppTheme.medievalDarkBrown,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                AppLocalizations.trSafe(context, 'npc_powers_auto_desc'),
+                style: TextStyle(
+                  fontSize: 13,
+                  color: AppTheme.medievalDarkBrown.withValues(alpha: 0.85),
+                  height: 1.35,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -567,7 +762,7 @@ class _NPCCreationScreenState extends State<NPCCreationScreen> {
     final gameProvider = Provider.of<GameProvider>(context);
     final game = gameProvider.currentGame;
     final edition = game?.getEdition(gameProvider.currentEditionId ?? (game.editions.isNotEmpty ? game.editions.first.id : ''));
-    final statNames = edition?.statNames ?? ['Force', 'Volonté', 'Agilité', 'Perception', 'Présence', 'Apparence'];
+    final statNames = edition?.statNames ?? ['Force', 'Volonté', 'Perception', 'Agilité', 'Précision', 'Apparence'];
     final caracs = statNames.map((n) => _characteristics[n] ?? 0).where((v) => v > 0).length;
     final powersCount = _powerSelections.values.whereType<String>().where((s) => s.isNotEmpty).length;
     return Card(
@@ -614,11 +809,11 @@ class _NPCCreationScreenState extends State<NPCCreationScreen> {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    _previewChip(AppLocalizations.trSafe(context, 'preview_type'), _selectedType ?? '—'),
-                    _previewChip(AppLocalizations.trSafe(context, 'preview_grade'), _selectedGrade ?? '—'),
+                    _previewChip(AppLocalizations.trSafe(context, 'preview_type'), _typeDisplayLabel(_selectedType)),
+                    _previewChip(AppLocalizations.trSafe(context, 'preview_archetype'), _selectedArchetype ?? AppLocalizations.trSafe(context, 'random_choice')),
                     _previewChip(AppLocalizations.trSafe(context, 'preview_superior'), _selectedSuperior ?? '—'),
                     _previewChip(AppLocalizations.trSafe(context, 'preview_caracs'), caracs > 0 ? '$caracs/6' : '—'),
-                    _previewChip(AppLocalizations.trSafe(context, 'preview_powers'), powersCount > 0 ? '$powersCount' : '—'),
+                    _previewChip(AppLocalizations.trSafe(context, 'preview_powers'), powersCount > 0 ? '$powersCount' : AppLocalizations.trSafe(context, 'preview_powers_auto')),
                     _previewChip(AppLocalizations.trSafe(context, 'preview_limitation'), _hasLimitation && _limitationName != null ? _limitationName! : AppLocalizations.trSafe(context, 'no')),
                   ],
                 ),
@@ -642,7 +837,7 @@ class _NPCCreationScreenState extends State<NPCCreationScreen> {
     final gameProvider = Provider.of<GameProvider>(context);
     final game = gameProvider.currentGame;
     final edition = game?.getEdition(gameProvider.currentEditionId ?? (game.editions.isNotEmpty ? game.editions.first.id : ''));
-    final statNames = edition?.statNames ?? ['Force', 'Volonté', 'Agilité', 'Perception', 'Présence', 'Apparence'];
+    final statNames = edition?.statNames ?? ['Force', 'Volonté', 'Perception', 'Agilité', 'Précision', 'Apparence'];
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -674,7 +869,7 @@ class _NPCCreationScreenState extends State<NPCCreationScreen> {
                 padding: const EdgeInsets.all(16),
                 children: [
                   _previewRow(AppLocalizations.trSafe(context, 'preview_type'), _typeDisplayLabel(_selectedType)),
-                  _previewRow(AppLocalizations.trSafe(context, 'preview_grade'), _gradeDisplayLabel(_selectedGrade)),
+                  _previewRow(AppLocalizations.trSafe(context, 'preview_archetype'), _selectedArchetype ?? AppLocalizations.trSafe(context, 'random_choice')),
                   _previewRow(AppLocalizations.trSafe(context, 'preview_superior'), _selectedSuperior != null ? AppLocalizations.trSuperiorName(context, _selectedSuperior!) : AppLocalizations.trSafe(context, 'not_chosen')),
                   _previewRow(AppLocalizations.trSafe(context, 'npc_diminished'), _npcDiminished ? AppLocalizations.trSafe(context, 'yes') : AppLocalizations.trSafe(context, 'no')),
                   const SizedBox(height: 8),
@@ -682,7 +877,13 @@ class _NPCCreationScreenState extends State<NPCCreationScreen> {
                   ...statNames.map((n) => _previewRow(StatDescriptions.getTranslatedName(context, n), '${_characteristics[n] ?? 0}')),
                   const SizedBox(height: 8),
                   Text(AppLocalizations.trSafe(context, 'powers'), style: const TextStyle(fontWeight: FontWeight.bold)),
-                  ..._powerSelections.entries.map((e) => _previewRow(AppLocalizations.trSafe(context, 'preview_power_n', {'n': e.key.toString()}), e.value ?? '—')),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Text(
+                      AppLocalizations.trSafe(context, 'npc_powers_auto_desc'),
+                      style: TextStyle(fontSize: 12, color: AppTheme.medievalBronze, fontStyle: FontStyle.italic),
+                    ),
+                  ),
                   _previewRow(AppLocalizations.trSafe(context, 'preview_limitation'), _hasLimitation && _limitationName != null ? _limitationName! : AppLocalizations.trSafe(context, 'no')),
                 ],
               ),
@@ -712,7 +913,13 @@ class _NPCCreationScreenState extends State<NPCCreationScreen> {
         final game = gameProvider.currentGame;
         final editionId = gameProvider.currentEditionId ?? (game?.editions.isEmpty ?? true ? '' : game!.editions.first.id);
         final edition = game?.getEdition(editionId);
-        final statNames = edition?.statNames ?? ['Force', 'Volonté', 'Agilité', 'Perception', 'Présence', 'Apparence'];
+        final statNames = edition?.statNames ?? ['Force', 'Volonté', 'Perception', 'Agilité', 'Précision', 'Apparence'];
+        final totalPoints = game == null ? 14 : (_npcDiminished ? game.npcPoints : game.playerPoints);
+        final minStat = game?.minStatValue ?? 1;
+        final maxStat = game?.maxStatValue ?? 5;
+        final currentMap = {for (final n in statNames) n: _characteristics[n] ?? 0};
+        final currentTotal = currentMap.values.fold<int>(0, (a, b) => a + b);
+
         return Card(
           child: Container(
             decoration: BoxDecoration(
@@ -740,15 +947,31 @@ class _NPCCreationScreenState extends State<NPCCreationScreen> {
                         ),
                       ),
                       const Spacer(),
+                      Text(
+                        '${AppLocalizations.trSafe(context, 'points_characteristics')} : $currentTotal / $totalPoints',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: currentTotal == totalPoints ? AppTheme.medievalBronze : AppTheme.medievalDarkBrown,
+                          fontWeight: currentTotal != totalPoints ? FontWeight.bold : null,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
                       _buildSelectableButton(
                         label: AppLocalizations.trSafe(context, 'random_label'),
                         isSelected: false,
                         onTap: () {
-                          setState(() {
-                            for (final name in statNames) {
-                              _characteristics[name] = RollD6.roll();
-                            }
-                          });
+                          if (game == null) return;
+                          final characterType = _selectedType == 'ANGE' ? 'Ange' : _selectedType == 'DEMON' ? 'Démon' : 'Humain';
+                          final temp = CharacterGeneratorService.generateCharacter(
+                            gameSystem: game,
+                            editionId: editionId,
+                            characterType: characterType,
+                            isNPC: true,
+                            useArchetype: false,
+                            npcDiminished: _npcDiminished,
+                            superiorOverride: _selectedSuperior,
+                          );
+                          setState(() => _characteristics = Map.from(temp.characteristics));
                         },
                       ),
                     ],
@@ -763,7 +986,7 @@ class _NPCCreationScreenState extends State<NPCCreationScreen> {
                       TableRow(
                         children: [
                           const TableCell(child: SizedBox()),
-                          ...List.generate(6, (i) => TableCell(
+                          ...List.generate(maxStat, (i) => TableCell(
                             child: Center(
                               child: Text(
                                 '${i + 1}',
@@ -793,14 +1016,25 @@ class _NPCCreationScreenState extends State<NPCCreationScreen> {
                                 ),
                               ),
                             ),
-                            ...List.generate(6, (i) {
+                            ...List.generate(maxStat, (i) {
                               final v = i + 1;
                               return TableCell(
                                 child: Radio<int>(
                                   value: v,
                                   groupValue: value == 0 ? null : value,
                                   onChanged: (newValue) {
-                                    setState(() => _characteristics[statName] = newValue ?? 0);
+                                    if (newValue == null || game == null) return;
+                                    final current = {for (final n in statNames) n: _characteristics[n] ?? 0};
+                                    final newCharacteristics = applyStatChange(
+                                      current,
+                                      statName,
+                                      newValue,
+                                      statNames,
+                                      totalPoints,
+                                      minStat,
+                                      maxStat,
+                                    );
+                                    setState(() => _characteristics = Map.from(newCharacteristics));
                                   },
                                   activeColor: AppTheme.medievalGold,
                                 ),
@@ -1204,14 +1438,20 @@ class _NPCCreationScreenState extends State<NPCCreationScreen> {
       return;
     }
 
-    // Caractéristiques : clés = noms complets (édition) ou abréviations (legacy)
+    // Caractéristiques : clés = noms de l'édition (Force, Volonté, Précision, etc.)
+    final statNames = game.getEdition(gameProvider.currentEditionId ?? game.editions.first.id)?.statNames ?? [];
+    final characteristics = <String, int>{};
+    for (final name in statNames) {
+      final v = _characteristics[name];
+      if (v != null && v > 0) characteristics[name] = v;
+    }
+    // Legacy : abréviations éventuelles
     final abbrToName = {
       'FO': 'Force', 'VO': 'Volonté', 'AG': 'Agilité',
-      'PE': 'Perception', 'PR': 'Présence', 'AP': 'Apparence',
+      'PE': 'Perception', 'PR': 'Précision', 'AP': 'Apparence',
     };
-    final characteristics = <String, int>{};
     _characteristics.forEach((key, value) {
-      if (value > 0) {
+      if (value > 0 && !characteristics.containsKey(key)) {
         final statName = abbrToName[key] ?? key;
         characteristics[statName] = value;
       }
@@ -1221,12 +1461,14 @@ class _NPCCreationScreenState extends State<NPCCreationScreen> {
     final editionId = gameProvider.currentEditionId ?? game.editions.first.id;
     final characterType = _selectedType == 'ANGE' ? 'Ange' : _selectedType == 'DEMON' ? 'Démon' : 'Humain';
     
+    final useArchetype = _selectedArchetype != null && _selectedArchetype!.isNotEmpty;
     final character = CharacterGeneratorService.generateCharacter(
       gameSystem: game,
       editionId: editionId,
       characterType: characterType,
+      archetypeName: _selectedArchetype,
       isNPC: true,
-      useArchetype: false,
+      useArchetype: useArchetype,
       npcDiminished: _npcDiminished,
       superiorOverride: _selectedSuperior,
     );
@@ -1241,11 +1483,9 @@ class _NPCCreationScreenState extends State<NPCCreationScreen> {
     }
     final powersList = _powerSelections.values.whereType<String>().where((s) => s.isNotEmpty).toList();
     if (powersList.isNotEmpty) {
-      character.powers = powersList.map((name) => Power(name: name, costPP: 1)).toList();
+      character.powers = powersList.map((name) => Power(name: name, costPP: 1, level: 1)).toList();
     }
-    if (_limitationName != null && _limitationName!.isNotEmpty) {
-      character.motivation = '${character.motivation.isEmpty ? '' : '${character.motivation}\n'}Limitation: $_limitationName';
-    }
+    character.limitation = _limitationName ?? '';
 
     characterProvider.setCurrentCharacter(character);
     Navigator.pushReplacement(

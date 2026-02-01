@@ -1,0 +1,23 @@
+# Build du .deb PNJDR dans un environnement Ubuntu
+# → binaire lié à la glibc/GLib d'Ubuntu (évite g_once_init_enter_pointer, GLIBC_ABI_DT_RELR)
+# Usage : depuis la racine du projet : ./packaging/build_deb_ubuntu.sh
+
+FROM ubuntu:22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Dépendances Flutter Linux + packaging .deb (+ ca-certificates pour git clone HTTPS)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    clang cmake ninja-build pkg-config git curl unzip xz-utils \
+    libgtk-3-dev libstdc++-12-dev liblzma-dev libblkid-dev \
+    dpkg \
+    && rm -rf /var/lib/apt/lists/*
+
+# Flutter SDK (stable)
+RUN git clone https://github.com/flutter/flutter.git -b stable --depth 1 /opt/flutter \
+    && /opt/flutter/bin/flutter doctor
+
+ENV PATH="/opt/flutter/bin:$PATH"
+
+WORKDIR /app

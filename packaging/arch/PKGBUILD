@@ -1,0 +1,63 @@
+# PKGBUILD pour PNJDR – Arch Linux
+# À lancer depuis packaging/arch/ : makepkg -sf
+# Ou depuis la racine du projet : ./packaging/build_arch.sh
+# Installation : sudo pacman -U pnjdr-*.pkg.tar.zst
+
+pkgname=pnjdr
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="PNJDR – Générateur de fiches PNJ pour INS/MV v3 (application libre GPL-3.0)"
+arch=('x86_64')
+url="https://www.gnu.org/licenses/gpl-3.0.html"
+license=('GPL3')
+depends=('gtk3' 'util-linux' 'xz')
+# Flutter est dans l'AUR (pacman ne peut pas l'installer) : l'installer avant avec yay -S flutter ou paru -S flutter
+makedepends=('clang' 'cmake' 'ninja' 'git')
+source=()
+sha256sums=()
+
+# Racine du dépôt (startdir = répertoire contenant ce PKGBUILD = packaging/arch)
+_reporoot="$startdir/../.."
+
+pkgver() {
+  grep -E '^version:' "$_reporoot/pubspec.yaml" | sed -E 's/version: *([0-9]+\.[0-9]+\.[0-9]+).*/\1/'
+}
+
+build() {
+  cd "$_reporoot"
+  flutter pub get
+  flutter build linux --release
+}
+
+package() {
+  local bundle="$_reporoot/build/linux/x64/release/bundle"
+  local app_icon
+
+  install -Dm755 "$bundle/pnjdr" "$pkgdir/usr/share/pnjdr/pnjdr"
+  cp -a "$bundle/data" "$pkgdir/usr/share/pnjdr/"
+  cp -a "$bundle/lib" "$pkgdir/usr/share/pnjdr/"
+
+  install -d "$pkgdir/usr/bin"
+  printf '%s\n' '#!/bin/sh' 'exec /usr/share/pnjdr/pnjdr "$@"' > "$pkgdir/usr/bin/pnjdr"
+  chmod 755 "$pkgdir/usr/bin/pnjdr"
+
+  if [ -f "$_reporoot/linux/runner/resources/app_icon.png" ]; then
+    app_icon="$_reporoot/linux/runner/resources/app_icon.png"
+  elif [ -f "$_reporoot/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" ]; then
+    app_icon="$_reporoot/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png"
+  fi
+  if [ -n "$app_icon" ]; then
+    install -Dm644 "$app_icon" "$pkgdir/usr/share/icons/hicolor/256x256/apps/pnjdr.png"
+  fi
+
+  install -Dm644 /dev/stdin "$pkgdir/usr/share/applications/pnjdr.desktop" << 'DESKTOP'
+[Desktop Entry]
+Name=PNJDR
+Comment=Générateur de fiches PNJ pour INS/MV v3
+Exec=/usr/bin/pnjdr
+Icon=pnjdr
+Type=Application
+Categories=Game;Utility;
+Keywords=PNJ;RPG;INS;MV;
+DESKTOP
+}

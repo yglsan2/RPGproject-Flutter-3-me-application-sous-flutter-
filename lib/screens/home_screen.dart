@@ -12,7 +12,6 @@ import 'character_creation_screen.dart';
 import 'npc_creation_screen.dart';
 import '../theme/app_theme.dart';
 import '../utils/stat_descriptions.dart';
-import '../widgets/language_selector.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -49,7 +48,16 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         elevation: 0,
         actions: [
-          LanguageSelectorButton(),
+          IconButton(
+            icon: const Icon(Icons.person_add, color: AppTheme.medievalGold),
+            tooltip: AppLocalizations.trSafe(context, 'home_forge_hero'),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const CharacterCreationScreen()),
+              );
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.info_outline, color: AppTheme.medievalGold),
             tooltip: AppLocalizations.trSafe(context, 'home_about'),
@@ -67,16 +75,6 @@ class _HomeScreenState extends State<HomeScreen> {
             tooltip: AppLocalizations.trSafe(context, 'home_import_character'),
             onPressed: () => _importCharacter(context),
           ),
-          IconButton(
-            icon: const Icon(Icons.people, color: AppTheme.medievalGold),
-            tooltip: AppLocalizations.trSafe(context, 'home_create_npc'),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const NPCCreationScreen()),
-              );
-            },
-          ),
         ],
       ),
       body: Container(
@@ -92,12 +90,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         child: Consumer<GameProvider>(
           builder: (context, gameProvider, _) {
-            return Column(
-              children: [
-                _buildGameSelector(context, gameProvider),
-                Expanded(child: _buildContent(context, gameProvider, _scrollController)),
-              ],
-            );
+            return _buildContent(context, gameProvider, _scrollController);
           },
         ),
       ),
@@ -116,12 +109,12 @@ class _HomeScreenState extends State<HomeScreen> {
           onPressed: () {
             Navigator.push(
               context,
-              MaterialPageRoute(builder: (_) => const CharacterCreationScreen()),
+              MaterialPageRoute(builder: (_) => const NPCCreationScreen()),
             );
           },
-          icon: const Icon(Icons.add_circle_outline, size: 28),
+          icon: const Icon(Icons.people, size: 28),
           label: Text(
-            AppLocalizations.trSafe(context, 'home_forge_hero'),
+            AppLocalizations.trSafe(context, 'home_create_npc'),
             style: const TextStyle(
               fontWeight: FontWeight.bold,
               letterSpacing: 1.2,
@@ -263,8 +256,6 @@ class _HomeScreenState extends State<HomeScreen> {
         controller: scrollController,
         padding: const EdgeInsets.all(16),
         children: [
-        _buildEditionSelector(context, provider),
-        const SizedBox(height: 16),
         _buildInfoCard(context, provider),
         const SizedBox(height: 16),
         _buildSavedCharactersList(context),
@@ -516,7 +507,12 @@ class _HomeScreenState extends State<HomeScreen> {
         }
 
         final characters = characterProvider.savedCharacters;
-        
+        // PNJ en priorité : afficher les PNJ en premier, puis les personnages joueurs
+        final sortedCharacters = List<Character>.from(characters)
+          ..sort((a, b) => (a.isNPC == b.isNPC) ? 0 : (a.isNPC ? -1 : 1));
+        final npcList = sortedCharacters.where((c) => c.isNPC).toList();
+        final playerList = sortedCharacters.where((c) => !c.isNPC).toList();
+
         if (characters.isEmpty) {
           return Card(
             child: Container(
@@ -583,78 +579,110 @@ class _HomeScreenState extends State<HomeScreen> {
                     ],
                   ),
                   const SizedBox(height: 16),
-                  ...characters.map((character) {
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 12),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [
-                            AppTheme.medievalCream,
-                            AppTheme.medievalCream.withValues(alpha: 0.7),
-                          ],
-                        ),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: AppTheme.medievalGold.withValues(alpha: 0.3),
-                          width: 1.5,
-                        ),
-                      ),
-                      child: ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: AppTheme.medievalGold,
-                          child: Text(
-                            character.name.isNotEmpty ? character.name[0].toUpperCase() : '?',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              color: AppTheme.medievalDarkBrown,
-                            ),
-                          ),
-                        ),
-                        title: Text(
-                          character.name,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: AppTheme.medievalDarkBrown,
-                          ),
-                        ),
-                        subtitle: Text(
-                          '${character.type} - ${character.superior}',
-                          style: TextStyle(
-                            color: AppTheme.medievalBronze,
-                            fontSize: 12,
-                          ),
-                        ),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (character.isNPC)
-                              Chip(
-                                label: Text(AppLocalizations.trSafe(context,'npc'), style: const TextStyle(fontSize: 10)),
-                                backgroundColor: AppTheme.medievalBronze.withValues(alpha: 0.3),
-                              ),
-                            IconButton(
-                              icon: const Icon(Icons.arrow_forward, color: AppTheme.medievalGold),
-                              onPressed: () {
-                                characterProvider.setCurrentCharacter(character);
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => const CharacterDetailScreen(),
-                                  ),
-                                );
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  }),
+                  if (npcList.isNotEmpty) ...[
+                    _buildSectionHeader(context, AppLocalizations.trSafe(context, 'npc'), Icons.people),
+                    const SizedBox(height: 8),
+                    ...npcList.map((character) => _buildCharacterTile(context, characterProvider, character)),
+                    const SizedBox(height: 16),
+                  ],
+                  if (playerList.isNotEmpty) ...[
+                    _buildSectionHeader(context, AppLocalizations.trSafe(context, 'player'), Icons.person),
+                    const SizedBox(height: 8),
+                    ...playerList.map((character) => _buildCharacterTile(context, characterProvider, character)),
+                  ],
                 ],
               ),
             ),
           ),
         );
       },
+    );
+  }
+
+  Widget _buildSectionHeader(BuildContext context, String title, IconData icon) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4),
+      child: Row(
+        children: [
+          Icon(icon, color: AppTheme.medievalGold, size: 20),
+          const SizedBox(width: 8),
+          Text(
+            title,
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.medievalBronze,
+                  letterSpacing: 1,
+                ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCharacterTile(BuildContext context, CharacterProvider characterProvider, Character character) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            AppTheme.medievalCream,
+            AppTheme.medievalCream.withValues(alpha: 0.7),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: AppTheme.medievalGold.withValues(alpha: 0.3),
+          width: 1.5,
+        ),
+      ),
+      child: ListTile(
+        leading: CircleAvatar(
+          backgroundColor: AppTheme.medievalGold,
+          child: Text(
+            character.name.isNotEmpty ? character.name[0].toUpperCase() : '?',
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              color: AppTheme.medievalDarkBrown,
+            ),
+          ),
+        ),
+        title: Text(
+          character.name,
+          style: const TextStyle(
+            fontWeight: FontWeight.bold,
+            color: AppTheme.medievalDarkBrown,
+          ),
+        ),
+        subtitle: Text(
+          '${character.type} - ${character.superior}',
+          style: TextStyle(
+            color: AppTheme.medievalBronze,
+            fontSize: 12,
+          ),
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (character.isNPC)
+              Chip(
+                label: Text(AppLocalizations.trSafe(context,'npc'), style: const TextStyle(fontSize: 10)),
+                backgroundColor: AppTheme.medievalBronze.withValues(alpha: 0.3),
+              ),
+            IconButton(
+              icon: const Icon(Icons.arrow_forward, color: AppTheme.medievalGold),
+              onPressed: () {
+                characterProvider.setCurrentCharacter(character);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const CharacterDetailScreen(),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
     );
   }
 
